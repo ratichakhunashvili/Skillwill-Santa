@@ -1,34 +1,68 @@
+import { PartyPopper } from "lucide-react";
 import { DrawNowButton, LeaveEventButton } from "@/components/events/event-actions";
 import { InviteBox } from "@/components/events/invite-box";
 import { MemberList } from "@/components/events/member-list";
+import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Parcel } from "@/components/ui/logo";
 import { TicketRule } from "@/components/ui/motifs";
 import { WishlistPanel, WishlistView } from "@/components/wishlist/wishlist-view";
-import { MIN_PARTICIPANTS, type EventDetail, type MyAssignment } from "@/contracts";
+import { MIN_PARTICIPANTS, type EventDetail, type IncomingGift, type MyAssignment } from "@/contracts";
 import { ka } from "@/i18n/ka";
 import { formatGel, formatTbilisiDate, formatTbilisiDateTime } from "@/lib/format";
-import { FactRows } from "./event-facts";
+import { FactRows, type FactRow } from "./event-facts";
+import { GiftReadyPanel } from "./gift-actions";
 import { eventPhase, StatusBadge } from "./status";
+
+/** Pickup note row, shown to members once the organiser has filled it in. */
+function pickupRows(event: EventDetail): FactRow[] {
+  return event.pickupNote ? [{ label: ka.events.pickupNote, value: event.pickupNote }] : [];
+}
+
+/** Celebratory banner for the recipient. Rendered only when the gift is approved, and never names the Santa. */
+function IncomingGiftBanner({ event, incoming }: { event: EventDetail; incoming: IncomingGift }) {
+  if (!incoming.approved) return null;
+  return (
+    <Card tone="gold" data-testid="incoming-gift-banner" role="status">
+      <div className="flex items-start gap-3">
+        <PartyPopper size={32} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <div className="min-w-0">
+          <h2 className="text-name font-bold">{ka.event.incoming.title}</h2>
+          <p className="mt-1 text-base">{ka.event.incoming.text}</p>
+          <p className="mt-2 break-words text-base font-bold">
+            {event.pickupNote ? ka.event.incoming.pickup(event.pickupNote) : ka.event.incoming.noPickup}
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 /* ------------------------------------------------------------------ drawn */
 
 /**
  * After the draw: the same event card, now with the giver's private result under the perforated rule.
- * The recipient is shown immediately on every visit; the parcel tilt (180 ms) honours reduced motion in CSS.
+ * The recipient is shown immediately on every visit as a generated name plus icon; the parcel tilt (180 ms)
+ * honours reduced motion in CSS. Admins who did not join see the event without a recipient card.
  */
 export function DrawnView({
   event,
   assignment,
+  incoming,
   currentUserId,
+  isAdmin,
 }: {
   event: EventDetail;
   assignment: MyAssignment | null;
+  incoming: IncomingGift | null;
   currentUserId: string;
+  isAdmin: boolean;
 }) {
   return (
     <div className="space-y-6">
+      {incoming ? <IncomingGiftBanner event={event} incoming={incoming} /> : null}
+
       <Card ticket tone="blush">
         <div className="flex items-center gap-3">
           <Parcel size={40} className="parcel-tilt" />
@@ -42,24 +76,47 @@ export function DrawnView({
         {assignment ? (
           <div className="mt-4">
             <p className="text-meta font-bold">{ka.event.giftFor}</p>
-            <p data-testid="recipient-name" className="break-words text-name font-bold">
-              {assignment.receiver.displayName}
-            </p>
+            <div className="mt-1 flex min-w-0 items-center gap-3">
+              <Avatar avatar={assignment.receiver.avatar} size={56} />
+              <p data-testid="recipient-name" className="min-w-0 break-words text-name font-bold">
+                {assignment.receiver.alias}
+              </p>
+            </div>
             <FactRows
               className="mt-3"
               rows={[
                 { label: ka.events.budget, value: formatGel(event.budgetGel) },
                 { label: ka.events.exchangeDate, value: formatTbilisiDate(event.exchangeDate) },
+                ...pickupRows(event),
               ]}
             />
+            <div className="mt-4 border-t-2 border-plum/20 pt-4">
+              <GiftReadyPanel eventId={event.id} status={assignment.giftStatus} />
+            </div>
           </div>
-        ) : (
+        ) : event.isMember ? (
           <p className="mt-4 text-base">{ka.event.noAssignment}</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <p className="text-base">{ka.event.adminNotMember}</p>
+            <FactRows
+              rows={[
+                { label: ka.events.budget, value: formatGel(event.budgetGel) },
+                { label: ka.events.exchangeDate, value: formatTbilisiDate(event.exchangeDate) },
+                ...pickupRows(event),
+              ]}
+            />
+            {isAdmin ? (
+              <ButtonLink href="/admin" variant="secondary" size="sm">
+                {ka.event.adminLink}
+              </ButtonLink>
+            ) : null}
+          </div>
         )}
       </Card>
 
       {assignment ? (
-        <WishlistPanel id="recipient-wishlist" title={ka.event.recipientWishlist(assignment.receiver.displayName)}>
+        <WishlistPanel id="recipient-wishlist" title={ka.event.recipientWishlist(assignment.receiver.alias)}>
           <WishlistView items={assignment.wishlist} emptyText={ka.event.emptyWishlist} />
         </WishlistPanel>
       ) : null}
@@ -69,21 +126,14 @@ export function DrawnView({
           {event.name}
         </h2>
         {event.drawnAt ? <p className="text-meta text-muted">{ka.event.drawnAt(formatTbilisiDateTime(event.drawnAt))}</p> : null}
-        <p className="text-meta text-muted">{ka.event.drawnNote}</p>
+        {assignment ? <p className="text-meta text-muted">{ka.event.drawnNote}</p> : null}
       </section>
 
       <Card>
         <h2 className="mb-1 text-xl font-bold leading-7">
           {ka.event.drawnMembersTitle} <span className="text-muted">({event.members.length})</span>
         </h2>
-        <MemberList
-          members={event.members}
-          hostId={event.hostId}
-          currentUserId={currentUserId}
-          eventId={event.id}
-          viewerIsHost={event.isHost}
-          canRemove={false}
-        />
+        <MemberList members={event.members} currentUserId={currentUserId} eventId={event.id} canRemove={false} />
       </Card>
     </div>
   );
@@ -91,7 +141,7 @@ export function DrawnView({
 
 /* -------------------------------------------------------------- cancelled */
 
-export function CancelledView({ event }: { event: EventDetail }) {
+export function CancelledView({ event, isAdmin }: { event: EventDetail; isAdmin: boolean }) {
   return (
     <Card ticket>
       <div className="flex items-center gap-3">
@@ -102,16 +152,28 @@ export function CancelledView({ event }: { event: EventDetail }) {
       <StatusBadge phase="cancelled_too_few" />
       <h2 className="mt-4 text-xl font-bold leading-7">{ka.event.cancelledTitle}</h2>
       <p className="mt-1.5 text-base text-muted">{ka.event.cancelledText(MIN_PARTICIPANTS)}</p>
-      <div className="mt-5">
-        <ButtonLink href="/events/new">{ka.event.newEventAgain}</ButtonLink>
-      </div>
+      {isAdmin ? (
+        <div className="mt-5">
+          <ButtonLink href="/events/new">{ka.event.newEventAgain}</ButtonLink>
+        </div>
+      ) : null}
     </Card>
   );
 }
 
 /* ------------------------------------------------------------------- open */
 
-export function OpenView({ event, currentUserId, now }: { event: EventDetail; currentUserId: string; now: number }) {
+export function OpenView({
+  event,
+  currentUserId,
+  now,
+  isAdmin,
+}: {
+  event: EventDetail;
+  currentUserId: string;
+  now: number;
+  isAdmin: boolean;
+}) {
   const phase = eventPhase(event.status, event.drawAt, now);
   return (
     <div className="space-y-6">
@@ -134,8 +196,10 @@ export function OpenView({ event, currentUserId, now }: { event: EventDetail; cu
             { label: ka.event.seatsTaken, value: `${event.memberCount} / ${event.capacity}` },
             { label: ka.events.budget, value: formatGel(event.budgetGel) },
             { label: ka.events.exchangeDate, value: formatTbilisiDate(event.exchangeDate) },
+            ...pickupRows(event),
           ]}
         />
+        {!event.isMember ? <p className="mt-4 text-meta text-muted">{ka.events.notJoinedNote}</p> : null}
         <p className="mt-4 text-meta text-muted">{phase === "processing" ? ka.event.processingText : ka.event.openText}</p>
       </Card>
 
@@ -148,17 +212,10 @@ export function OpenView({ event, currentUserId, now }: { event: EventDetail; cu
         <h2 className="mb-1 text-xl font-bold leading-7">
           {ka.event.membersTitle} <span className="text-muted">({event.members.length})</span>
         </h2>
-        <MemberList
-          members={event.members}
-          hostId={event.hostId}
-          currentUserId={currentUserId}
-          eventId={event.id}
-          viewerIsHost={event.isHost}
-          canRemove={event.isHost}
-        />
+        <MemberList members={event.members} currentUserId={currentUserId} eventId={event.id} canRemove={isAdmin} />
       </Card>
 
-      {event.isHost ? (
+      {isAdmin ? (
         <Card>
           <h2 className="mb-4 text-xl font-bold leading-7">{ka.event.hostTools}</h2>
           <div className="space-y-4">
@@ -168,10 +225,9 @@ export function OpenView({ event, currentUserId, now }: { event: EventDetail; cu
             </ButtonLink>
           </div>
         </Card>
-      ) : (
-        <LeaveEventButton eventId={event.id} />
-      )}
+      ) : null}
+
+      {event.isMember && !event.isHost ? <LeaveEventButton eventId={event.id} /> : null}
     </div>
   );
 }
-

@@ -46,7 +46,7 @@ export function JoinCodeForm() {
           autoCorrect="off"
           spellCheck={false}
           inputMode="text"
-          placeholder="მაგ. K7M2QX"
+          placeholder="მაგ.: K7M2QX"
           className={`${inputClass} text-center font-mono text-xl uppercase tracking-[0.3em]`}
         />
       </div>

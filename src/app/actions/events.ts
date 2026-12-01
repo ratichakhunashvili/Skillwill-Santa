@@ -13,7 +13,8 @@ import { runDraw } from "@/server/draw/run-draw";
 import type { ActionResult, DrawOutcome, EventInput, JoinResult, UUID } from "@/contracts";
 
 // Every action re-reads the session itself (never trusts proxy.ts) and lets the service
-// enforce authorization (host-only, member-only) inside its own locked transaction.
+// enforce authorization (admin-only create/edit/draw/remove, member-only leave) inside its own
+// locked transaction.
 
 const UNAUTHENTICATED = { ok: false, error: "unauthenticated" } as const;
 
@@ -29,6 +30,7 @@ async function guarded<T>(name: string, fn: () => Promise<ActionResult<T>>): Pro
 
 function refreshEvent(eventId?: string): void {
   revalidatePath("/events");
+  revalidatePath("/admin");
   if (eventId) revalidatePath(`/events/${eventId}`);
 }
 
@@ -85,7 +87,7 @@ export async function removeMemberAction(eventId: UUID, memberId: UUID): Promise
 }
 
 /**
- * Host's "draw now". Always `ok: true` with the DrawOutcome (drawn, already_drawn, too_few,
+ * Admin's "draw now". Always `ok: true` with the DrawOutcome (drawn, already_drawn, too_few,
  * forbidden, not_found, ...); `ok: false` only for unauthenticated or an unexpected failure.
  * The outcome carries counts only, never who gives to whom.
  */

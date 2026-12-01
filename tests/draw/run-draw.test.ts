@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pool } from "@/server/db";
 import { createTestUser, createTestUsers } from "../helpers/fixtures";
 import { cleanupEvents, eventRow, makeEvent, memberCount, setDrawAtPast } from "../events/_helpers";
-import { getEventForMember, joinEvent, listMyEvents } from "@/server/events/service";
+import { getEventForViewer, joinEvent, listMyEvents } from "@/server/events/service";
 import { runDraw, runDueDraws } from "@/server/draw/run-draw";
 import type { UUID } from "@/contracts";
 
@@ -44,7 +44,7 @@ describe("runDraw", () => {
     expect(await runDraw("nope", "scheduled")).toEqual({ outcome: "not_found" });
   });
 
-  it("manual by a non-host (or without an actor) -> forbidden", async () => {
+  it("manual by a non-admin (or without an actor) -> forbidden", async () => {
     const { eventId, members } = await eventWithMembers(3);
     expect(await runDraw(eventId, "manual", members[1])).toEqual({ outcome: "forbidden" });
     expect(await runDraw(eventId, "manual")).toEqual({ outcome: "forbidden" });
@@ -146,10 +146,10 @@ describe("runDraw", () => {
 });
 
 describe("lazy draw on page load", () => {
-  it("getEventForMember performs the due draw and shows the caller's recipient", async () => {
+  it("getEventForViewer performs the due draw and shows the caller's recipient", async () => {
     const { eventId, members } = await eventWithMembers(3);
     await setDrawAtPast(eventId);
-    const detail = await getEventForMember(members[1], eventId);
+    const detail = await getEventForViewer(members[1], eventId);
     expect(detail?.status).toBe("drawn");
     expect(detail?.drawnAt).not.toBeNull();
     expect(detail?.recipient).not.toBeNull();

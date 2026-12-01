@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { createTestUser, createTestUsers } from "../helpers/fixtures";
+import { createTestAdmin, createTestUser, createTestUsers } from "../helpers/fixtures";
 import {
   DAY,
   addDays,
@@ -14,7 +14,7 @@ import {
 } from "./_helpers";
 import {
   createEvent,
-  getEventForMember,
+  getEventForViewer,
   getEventPreview,
   joinEvent,
   leaveEvent,
@@ -33,8 +33,8 @@ function errorOf(res: ActionResult<unknown>): string | null {
 }
 
 describe("createEvent", () => {
-  it("creates an open event with the host as its only member and a valid join code", async () => {
-    const host = await createTestUser("მასპინძელი");
+  it("an admin creates an open event, becomes its host but is not auto-joined", async () => {
+    const host = await createTestAdmin("მასპინძელი");
     const input = eventInput({ capacity: 5, budgetGel: 49.999 });
     const res = await createEvent(host, input);
     expect(res.ok).toBe(true);
@@ -42,13 +42,14 @@ describe("createEvent", () => {
     trackEvent(res.data.eventId);
     expect(res.data.joinCode).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
 
-    const detail = await getEventForMember(host, res.data.eventId);
+    const detail = await getEventForViewer(host, res.data.eventId);
     expect(detail).not.toBeNull();
     expect(detail!.isHost).toBe(true);
+    expect(detail!.isMember).toBe(false);
     expect(detail!.status).toBe("open");
-    expect(detail!.memberCount).toBe(1);
-    expect(detail!.members.map((m) => m.userId)).toEqual([host]);
-    expect(detail!.hostName).toBe("მასპინძელი");
+    expect(detail!.memberCount).toBe(0);
+    expect(detail!.members).toEqual([]);
+    expect(detail!.pickupNote).toBeNull();
     expect(detail!.joinCode).toBe(res.data.joinCode);
     expect(detail!.budgetGel).toBe(50);
     expect(detail!.capacity).toBe(5);
@@ -59,13 +60,13 @@ describe("createEvent", () => {
   });
 
   it("rejects a draw time in the past", async () => {
-    const host = await createTestUser();
+    const host = await createTestAdmin();
     const res = await createEvent(host, eventInput({ drawAtLocal: localIn(-60_000) }));
     expect(errorOf(res)).toBe("draw_time_in_past");
   });
 
   it("rejects an exchange date before the draw date (compared in Tbilisi)", async () => {
-    const host = await createTestUser();
+    const host = await createTestAdmin();
     const drawAtLocal = localIn(10 * DAY);
     const res = await createEvent(
       host,
@@ -75,7 +76,7 @@ describe("createEvent", () => {
   });
 
   it("allows the exchange on the draw day even when the UTC date is the day before", async () => {
-    const host = await createTestUser();
+    const host = await createTestAdmin();
     // 02:00 Tbilisi is 22:00 UTC on the previous day.
     const day = localIn(20 * DAY).slice(0, 10);
     const drawAtLocal = `${day}T02:00`;
@@ -96,7 +97,7 @@ describe("createEvent", () => {
     ["bad draw time", { drawAtLocal: "2026-12-24 20:00" }, "drawAtLocal"],
     ["bad exchange date", { exchangeDate: "2026-02-30" }, "exchangeDate"],
   ] as const)("returns validation for %s", async (_label, over, field) => {
-    const host = await createTestUser();
+    const host = await createTestAdmin();
     const res = await createEvent(host, eventInput(over as never));
     expect(res.ok).toBe(false);
     if (res.ok) return;
@@ -105,7 +106,7 @@ describe("createEvent", () => {
   });
 
   it("survives a non-object input without throwing", async () => {
-    const host = await createTestUser();
+    const host = await createTestAdmin();
     const res = await createEvent(host, null as never);
     expect(errorOf(res)).toBe("validation");
   });
@@ -116,10 +117,12 @@ describe("getEventPreview", () => {
     const host = await createTestUser("ნინო");
     const { eventId, joinCode } = await makeEvent(host, { capacity: 4 });
     const preview = await getEventPreview(` ${joinCode.toLowerCase()} `);
-    expect(preview).toMatchObject({ id: eventId, hostName: "ნინო", capacity: 4, memberCount: 1, status: "open" });
+    expect(preview).toMatchObject({ id: eventId, capacity: 4, memberCount: 1, status: "open" });
+    // v2: no organiser name either.
     expect(Object.keys(preview!).sort()).toEqual(
-      ["budgetGel", "capacity", "drawAt", "exchangeDate", "hostName", "id", "memberCount", "name", "status"].sort(),
+      ["budgetGel", "capacity", "drawAt", "exchangeDate", "id", "memberCount", "name", "status"].sort(),
     );
+    expect(JSON.stringify(preview)).not.toContain("ნინო");
     expect(await getEventPreview("ZZZZZZ")).toBeNull();
     expect(await getEventPreview("bad!")).toBeNull();
   });
@@ -210,13 +213,15 @@ describe("joinEvent", () => {
 });
 
 describe("leaveEvent / removeMember", () => {
-  it("a member can leave while open; the host cannot", async () => {
+  it("a member can leave while open; so can the admin host, who joined voluntarily (v2)", async () => {
     const [host, a, stranger] = await createTestUsers(3);
     const { eventId, joinCode } = await makeEvent(host);
     await joinEvent(a, joinCode);
     expect(await leaveEvent(a, eventId)).toEqual({ ok: true, data: undefined });
     expect(await memberCount(eventId)).toBe(1);
-    expect(errorOf(await leaveEvent(host, eventId))).toBe("forbidden");
+    expect(await leaveEvent(host, eventId)).toEqual({ ok: true, data: undefined });
+    expect(await memberCount(eventId)).toBe(0);
+    expect(errorOf(await leaveEvent(host, eventId))).toBe("not_found");
     expect(errorOf(await leaveEvent(stranger, eventId))).toBe("not_found");
     expect(errorOf(await leaveEvent(a, "not-a-uuid"))).toBe("not_found");
   });
@@ -237,7 +242,7 @@ describe("leaveEvent / removeMember", () => {
     expect(await memberCount(ev2.eventId)).toBe(4);
   });
 
-  it("only the host removes members, never the host, only while open", async () => {
+  it("only admins remove members, never themselves, only while open", async () => {
     const [host, a, b, c, stranger] = await createTestUsers(5);
     const { eventId, joinCode } = await makeEvent(host);
     for (const u of [a, b, c]) await joinEvent(u, joinCode);
@@ -255,17 +260,35 @@ describe("leaveEvent / removeMember", () => {
 });
 
 describe("updateEvent", () => {
-  it("lets the host edit settings while open", async () => {
+  it("lets an admin edit settings while open, including the pickup note", async () => {
     const host = await createTestUser();
     const { eventId } = await makeEvent(host);
-    const input = eventInput({ name: "ახალი სახელი", budgetGel: 80, capacity: 20, drawAtLocal: localIn(14 * DAY) });
+    const input = eventInput({
+      name: "ახალი სახელი",
+      budgetGel: 80,
+      capacity: 20,
+      drawAtLocal: localIn(14 * DAY),
+      pickupNote: " მე-3 სართული, მისაღები ",
+    });
     expect(await updateEvent(host, eventId, input)).toEqual({ ok: true, data: undefined });
-    const d = await getEventForMember(host, eventId);
-    expect(d).toMatchObject({ name: "ახალი სახელი", budgetGel: 80, capacity: 20, exchangeDate: input.exchangeDate });
+    const d = await getEventForViewer(host, eventId);
+    expect(d).toMatchObject({
+      name: "ახალი სახელი",
+      budgetGel: 80,
+      capacity: 20,
+      exchangeDate: input.exchangeDate,
+      pickupNote: "მე-3 სართული, მისაღები",
+    });
+    // Omitting pickupNote keeps it; an empty one clears it; over 300 characters is rejected.
+    expect((await updateEvent(host, eventId, { ...input, pickupNote: undefined })).ok).toBe(true);
+    expect((await getEventForViewer(host, eventId))!.pickupNote).toBe("მე-3 სართული, მისაღები");
+    expect(errorOf(await updateEvent(host, eventId, { ...input, pickupNote: "ა".repeat(301) }))).toBe("validation");
+    expect((await updateEvent(host, eventId, { ...input, pickupNote: "  " })).ok).toBe(true);
+    expect((await getEventForViewer(host, eventId))!.pickupNote).toBeNull();
     expect(d!.drawAt).toBe(parseTbilisiLocal(input.drawAtLocal).toISOString());
   });
 
-  it("enforces host-only, capacity >= members, dates and open status", async () => {
+  it("enforces admin-only, capacity >= members, dates and open status", async () => {
     const [host, a, b, c] = await createTestUsers(4);
     const { eventId, joinCode } = await makeEvent(host);
     for (const u of [a, b, c]) await joinEvent(u, joinCode);
@@ -298,28 +321,31 @@ describe("updateEvent", () => {
 });
 
 describe("member views", () => {
-  it("getEventForMember returns null for non-members and malformed ids", async () => {
+  it("getEventForViewer returns null for non-members and malformed ids", async () => {
     const [host, stranger] = await createTestUsers(2);
     const { eventId } = await makeEvent(host);
-    expect(await getEventForMember(stranger, eventId)).toBeNull();
-    expect(await getEventForMember(host, "abc")).toBeNull();
-    expect(await getEventForMember(host, "00000000-0000-0000-0000-000000000000")).toBeNull();
+    expect(await getEventForViewer(stranger, eventId)).toBeNull();
+    expect(await getEventForViewer(host, "abc")).toBeNull();
+    expect(await getEventForViewer(host, "00000000-0000-0000-0000-000000000000")).toBeNull();
   });
 
-  it("listMyEvents lists only the caller's events with counts and host flag", async () => {
+  it("listMyEvents: a non-admin sees only joined events; an admin sees every event with host/member flags", async () => {
     const [host, a, other] = await createTestUsers(3);
     const ev1 = await makeEvent(host);
     const ev2 = await makeEvent(other);
+    const ev3 = await makeEvent(other);
     await joinEvent(a, ev1.joinCode);
     await joinEvent(a, ev2.joinCode);
 
     const mine = await listMyEvents(a);
     expect(mine.map((e) => e.id).sort()).toEqual([ev1.eventId, ev2.eventId].sort());
     const e1 = mine.find((e) => e.id === ev1.eventId)!;
-    expect(e1).toMatchObject({ isHost: false, memberCount: 2, status: "open", recipient: null });
+    expect(e1).toMatchObject({ isHost: false, isMember: true, memberCount: 2, status: "open", recipient: null });
 
-    const hosts = await listMyEvents(host);
-    expect(hosts.map((e) => e.id)).toEqual([ev1.eventId]);
-    expect(hosts[0].isHost).toBe(true);
+    const hosts = await listMyEvents(host); // host is an admin (makeEvent grants it)
+    const byId = new Map(hosts.map((e) => [e.id, e]));
+    expect(byId.get(ev1.eventId)).toMatchObject({ isHost: true, isMember: true });
+    expect(byId.get(ev2.eventId)).toMatchObject({ isHost: false, isMember: false, recipient: null });
+    expect(byId.get(ev3.eventId)).toMatchObject({ isHost: false, isMember: false });
   });
 });

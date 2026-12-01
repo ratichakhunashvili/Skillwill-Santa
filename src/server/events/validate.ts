@@ -13,6 +13,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const JOIN_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const MAX_BUDGET_GEL = 99_999_999.99; // numeric(10,2)
 const MAX_NAME_LENGTH = 120;
+export const MAX_PICKUP_NOTE_LENGTH = 300;
 
 /** Guards every id that reaches SQL, so malformed ids become not_found instead of a 22P02 error. */
 export function isUuid(v: unknown): v is string {
@@ -34,14 +35,15 @@ export function generateJoinCode(): string {
 
 // Inline field messages (Georgian). Error codes themselves are translated in src/i18n/ka.ts.
 export const FIELD_MESSAGES = {
-  name: `სახელი სავალდებულოა (მაქსიმუმ ${MAX_NAME_LENGTH} სიმბოლო)`,
-  budgetGel: "ბიუჯეტი უნდა იყოს 0-ზე მეტი თანხა ლარში",
-  capacity: `მონაწილეების რაოდენობა უნდა იყოს ${MIN_PARTICIPANTS}-დან ${MAX_CAPACITY}-მდე`,
+  name: `სახელწოდება სავალდებულოა (მაქსიმუმ ${MAX_NAME_LENGTH} სიმბოლო)`,
+  budgetGel: "ბიუჯეტი 0 ლარზე მეტი უნდა იყოს",
+  capacity: `მონაწილეთა რაოდენობა ${MIN_PARTICIPANTS}-დან ${MAX_CAPACITY}-მდე უნდა იყოს`,
   exchangeDate: "მიუთითე საჩუქრების გაცვლის სწორი თარიღი",
   drawAtLocal: "მიუთითე წილისყრის სწორი თარიღი და დრო",
   drawTimeInPast: "წილისყრის დრო მომავალში უნდა იყოს",
   exchangeBeforeDraw: "გაცვლის თარიღი წილისყრის დღეზე ადრე ვერ იქნება",
-  capacityBelowMembers: "ადგილების რაოდენობა მიმდინარე მონაწილეებზე ნაკლები ვერ იქნება",
+  capacityBelowMembers: "მონაწილეთა მაქსიმალური რაოდენობა ამჟამინდელ რაოდენობაზე ნაკლები ვერ იქნება",
+  pickupNote: `აღების ადგილის აღწერა ${MAX_PICKUP_NOTE_LENGTH} სიმბოლოს არ უნდა აღემატებოდეს`,
 } as const;
 
 export interface ValidEventInput {
@@ -51,6 +53,8 @@ export interface ValidEventInput {
   exchangeDate: string; // YYYY-MM-DD
   drawAtIso: string; // UTC instant
   drawDateTbilisi: string; // YYYY-MM-DD of the draw in Asia/Tbilisi
+  /** undefined = not sent (keep the stored note on update); null = no note. */
+  pickupNote: string | null | undefined;
 }
 
 export type EventInputCheck =
@@ -88,9 +92,19 @@ export function validateEventInput(input: unknown): EventInputCheck {
     fieldErrors.drawAtLocal = FIELD_MESSAGES.drawAtLocal;
   }
 
+  let pickupNote: string | null | undefined;
+  if (src.pickupNote === undefined) pickupNote = undefined;
+  else if (src.pickupNote === null) pickupNote = null;
+  else if (typeof src.pickupNote !== "string") fieldErrors.pickupNote = FIELD_MESSAGES.pickupNote;
+  else {
+    const note = src.pickupNote.normalize("NFC").replace(/\r\n?/g, "\n").trim();
+    if ([...note].length > MAX_PICKUP_NOTE_LENGTH) fieldErrors.pickupNote = FIELD_MESSAGES.pickupNote;
+    else pickupNote = note || null;
+  }
+
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   return {
     ok: true,
-    value: { name, budgetGel, capacity: capacity as number, exchangeDate, drawAtIso, drawDateTbilisi },
+    value: { name, budgetGel, capacity: capacity as number, exchangeDate, drawAtIso, drawDateTbilisi, pickupNote },
   };
 }

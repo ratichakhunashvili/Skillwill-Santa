@@ -2,7 +2,8 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { pool, withTx } from "@/server/db";
 import { runDraw } from "@/server/draw/run-draw";
-import { getMyAssignment } from "@/server/draw/assignment";
+import { getMyRecipient } from "@/server/draw/assignment";
+import { isAdmin } from "@/server/auth/admin";
 import {
   FIELD_MESSAGES,
   generateJoinCode,
@@ -24,10 +25,11 @@ import type {
   UUID,
 } from "@/contracts";
 
-// Rules (docs/design.md): every membership change and every settings change takes the
+// Rules (docs/design.md, v1 + v2): every membership change and every settings change takes the
 // event row lock (`select … for update`) in its own transaction and re-checks state after
 // the lock, so joins, leaves, edits and the draw serialize per event. The cutoff is judged
-// by the database clock only.
+// by the database clock only. Creating, editing, drawing and removing members are admin-only
+// (any admin, checked against the admins table inside the transaction).
 
 type Fail = { ok: false; error: ErrorCode; fieldErrors?: Record<string, string> };
 
@@ -92,41 +94,51 @@ async function checkDates(c: PoolClient, v: ValidEventInput): Promise<Fail | nul
   return null;
 }
 
-// ---------- create / update ----------
+// ---------- create / update (admins only) ----------
 
+/** The creating admin becomes the host but does not take a seat; admins join through the invite like anyone. */
 export async function createEvent(
-  hostId: UUID,
+  adminId: UUID,
   input: EventInput,
 ): Promise<ActionResult<{ eventId: UUID; joinCode: string }>> {
+  if (!isUuid(adminId)) return fail("unauthenticated");
   const v = validateEventInput(input);
-  if (!v.ok) return fail("validation", v.fieldErrors);
-  if (!isUuid(hostId)) return fail("unauthenticated");
-  const value = v.value;
 
   return withTx(async (c) => {
+    if (!(await isAdmin(adminId, c))) return fail("forbidden");
+    if (!v.ok) return fail("validation", v.fieldErrors);
+    const value = v.value;
     const bad = await checkDates(c, value);
     if (bad) return bad;
     // Join codes are random; on the rare collision just draw another one.
     for (let attempt = 0; attempt < 20; attempt++) {
       const joinCode = generateJoinCode();
       const { rows } = await c.query<{ id: string }>(
-        `insert into events (host_id, name, budget_gel, capacity, exchange_date, draw_at, join_code)
-         values ($1, $2, $3, $4, $5, $6, $7)
+        `insert into events (host_id, name, budget_gel, capacity, exchange_date, draw_at, join_code, pickup_note)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)
          on conflict (join_code) do nothing
          returning id`,
-        [hostId, value.name, value.budgetGel, value.capacity, value.exchangeDate, value.drawAtIso, joinCode],
+        [
+          adminId,
+          value.name,
+          value.budgetGel,
+          value.capacity,
+          value.exchangeDate,
+          value.drawAtIso,
+          joinCode,
+          value.pickupNote ?? null,
+        ],
       );
-      if (rows.length === 1) {
-        const eventId = rows[0].id;
-        await c.query("insert into event_members (event_id, user_id) values ($1, $2)", [eventId, hostId]);
-        return ok({ eventId, joinCode });
-      }
+      if (rows.length === 1) return ok({ eventId: rows[0].id, joinCode });
     }
     throw new Error("could not allocate a unique join code");
   });
 }
 
-export async function updateEvent(hostId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
+/** Settings change while the event is open and before the cutoff. A missing pickupNote keeps the stored note. */
+export async function updateEvent(adminId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
+  if (!isUuid(adminId)) return fail("unauthenticated");
+  if (!(await isAdmin(adminId))) return fail("forbidden");
   const v = validateEventInput(input);
   if (!v.ok) return fail("validation", v.fieldErrors);
   if (!isUuid(eventId)) return fail("not_found");
@@ -135,7 +147,7 @@ export async function updateEvent(hostId: UUID, eventId: UUID, input: EventInput
   return withTx(async (c) => {
     const ev = await lockEvent(c, "id", eventId);
     if (!ev) return fail("not_found");
-    if (ev.host_id !== String(hostId).toLowerCase()) return fail("forbidden");
+    if (!(await isAdmin(adminId, c))) return fail("forbidden");
     if (ev.status !== "open") return fail("event_closed");
     // Once the cutoff has passed the participant list is frozen; the draw is due.
     if (!ev.before_cutoff) return fail("deadline_passed");
@@ -146,9 +158,20 @@ export async function updateEvent(hostId: UUID, eventId: UUID, input: EventInput
     }
     await c.query(
       `update events
-          set name = $2, budget_gel = $3, capacity = $4, exchange_date = $5, draw_at = $6, updated_at = now()
+          set name = $2, budget_gel = $3, capacity = $4, exchange_date = $5, draw_at = $6,
+              pickup_note = case when $7::boolean then $8::text else pickup_note end,
+              updated_at = now()
         where id = $1`,
-      [ev.id, value.name, value.budgetGel, value.capacity, value.exchangeDate, value.drawAtIso],
+      [
+        ev.id,
+        value.name,
+        value.budgetGel,
+        value.capacity,
+        value.exchangeDate,
+        value.drawAtIso,
+        value.pickupNote !== undefined,
+        value.pickupNote ?? null,
+      ],
     );
     return OK_VOID;
   });
@@ -182,13 +205,13 @@ export async function joinEvent(userId: UUID, joinCode: string): Promise<ActionR
   });
 }
 
+/** Any member may leave while the event is open (the admin host joined voluntarily, so may leave too). */
 export async function leaveEvent(userId: UUID, eventId: UUID): Promise<ActionResult> {
   if (!isUuid(eventId) || !isUuid(userId)) return fail("not_found");
   return withTx(async (c) => {
     const ev = await lockEvent(c, "id", eventId);
     if (!ev) return fail("not_found");
     if (!(await isMember(c, ev.id, userId))) return fail("not_found");
-    if (ev.host_id === userId.toLowerCase()) return fail("forbidden");
     if (ev.status !== "open") return fail("event_closed");
     if (!ev.before_cutoff) return fail("deadline_passed");
     await c.query("delete from event_members where event_id = $1 and user_id = $2", [ev.id, userId]);
@@ -196,13 +219,16 @@ export async function leaveEvent(userId: UUID, eventId: UUID): Promise<ActionRes
   });
 }
 
-export async function removeMember(hostId: UUID, eventId: UUID, memberId: UUID): Promise<ActionResult> {
+/** Admin removes a member while open. Removal is final (no rejoin). Admins leave instead of removing themselves. */
+export async function removeMember(adminId: UUID, eventId: UUID, memberId: UUID): Promise<ActionResult> {
+  if (!isUuid(adminId)) return fail("unauthenticated");
+  if (!(await isAdmin(adminId))) return fail("forbidden");
   if (!isUuid(eventId) || !isUuid(memberId)) return fail("not_found");
   return withTx(async (c) => {
     const ev = await lockEvent(c, "id", eventId);
     if (!ev) return fail("not_found");
-    if (ev.host_id !== String(hostId).toLowerCase()) return fail("forbidden");
-    if (memberId.toLowerCase() === ev.host_id) return fail("forbidden");
+    if (!(await isAdmin(adminId, c))) return fail("forbidden");
+    if (memberId.toLowerCase() === adminId.toLowerCase()) return fail("forbidden");
     if (ev.status !== "open") return fail("event_closed");
     if (!ev.before_cutoff) return fail("deadline_passed");
     const del = await c.query("delete from event_members where event_id = $1 and user_id = $2", [ev.id, memberId]);
@@ -221,11 +247,10 @@ export async function getEventPreview(joinCode: string): Promise<EventPreview | 
   const code = normalizeJoinCode(joinCode);
   if (!code) return null;
   const { rows } = await pool.query(
-    `select e.id, e.name, p.display_name as host_name, e.budget_gel, e.capacity,
+    `select e.id, e.name, e.budget_gel, e.capacity,
             (select count(*)::int from event_members m where m.event_id = e.id) as member_count,
             e.exchange_date, e.draw_at, e.status
        from events e
-       join profiles p on p.user_id = e.host_id
       where e.join_code = $1`,
     [code],
   );
@@ -234,7 +259,6 @@ export async function getEventPreview(joinCode: string): Promise<EventPreview | 
   return {
     id: r.id,
     name: r.name,
-    hostName: r.host_name,
     budgetGel: r.budget_gel,
     capacity: r.capacity,
     memberCount: r.member_count,
@@ -253,53 +277,48 @@ async function lazyDraw(eventId: string): Promise<void> {
   }
 }
 
-async function myRecipient(userId: string, eventId: string, status: EventStatus): Promise<PersonRef | null> {
-  if (status !== "drawn") return null;
-  const mine = await getMyAssignment(userId, eventId);
-  return mine ? mine.receiver : null;
-}
-
-export async function getEventForMember(userId: UUID, eventId: UUID): Promise<EventDetail | null> {
+/**
+ * The event page for a member or any admin; null for everyone else. Runs a due draw first.
+ * Members are shown by generated name + icon only. `recipient` is the viewer's own recipient (members only).
+ */
+export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<EventDetail | null> {
   if (!isUuid(userId) || !isUuid(eventId)) return null;
+  const me = userId.toLowerCase();
 
-  const pre = await pool.query<{ status: EventStatus; due: boolean; is_member: boolean }>(
+  const pre = await pool.query<{ status: EventStatus; due: boolean; is_member: boolean; is_admin: boolean }>(
     `select e.status, e.draw_at <= now() as due,
-            exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $2) as is_member
+            exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $2) as is_member,
+            exists (select 1 from admins a where a.user_id = $2) as is_admin
        from events e
       where e.id = $1`,
-    [eventId, userId],
+    [eventId, me],
   );
   const p = pre.rows[0];
-  if (!p || !p.is_member) return null;
+  if (!p || (!p.is_member && !p.is_admin)) return null;
   if (p.status === "open" && p.due) await lazyDraw(eventId);
 
   const { rows } = await pool.query(
     `select e.id, e.name, e.budget_gel, e.capacity, e.exchange_date, e.draw_at, e.status, e.drawn_at,
-            e.join_code, e.host_id, h.display_name as host_name
+            e.join_code, e.host_id, e.pickup_note
        from events e
-       join profiles h on h.user_id = e.host_id
       where e.id = $1`,
     [eventId],
   );
   const e = rows[0];
   if (!e) return null;
 
-  const mem = await pool.query<{ user_id: string; display_name: string; image: string | null }>(
-    `select m.user_id, p.display_name, p.image
+  const mem = await pool.query<{ user_id: string; alias: string; avatar: PersonRef["avatar"] }>(
+    `select m.user_id, p.alias, p.avatar
        from event_members m
        join profiles p on p.user_id = m.user_id
       where m.event_id = $1
-      order by m.joined_at, p.display_name`,
+      order by m.joined_at, p.alias`,
     [eventId],
   );
-  const me = userId.toLowerCase();
-  if (!mem.rows.some((m) => m.user_id === me)) return null; // removed meanwhile
+  const member = mem.rows.some((m) => m.user_id === me);
+  if (!member && !p.is_admin) return null; // removed meanwhile
 
-  const members: PersonRef[] = mem.rows.map((m) => ({
-    userId: m.user_id,
-    displayName: m.display_name,
-    image: m.image,
-  }));
+  const members: PersonRef[] = mem.rows.map((m) => ({ userId: m.user_id, alias: m.alias, avatar: m.avatar }));
 
   return {
     id: e.id,
@@ -311,34 +330,40 @@ export async function getEventForMember(userId: UUID, eventId: UUID): Promise<Ev
     drawAt: toIso(e.draw_at),
     status: e.status,
     isHost: e.host_id === me,
-    recipient: await myRecipient(me, e.id, e.status),
-    hostId: e.host_id,
-    hostName: e.host_name,
+    isMember: member,
+    recipient: member && e.status === "drawn" ? await getMyRecipient(me, e.id) : null,
     joinCode: e.join_code,
+    pickupNote: e.pickup_note,
     members,
     drawnAt: e.drawn_at ? toIso(e.drawn_at) : null,
   };
 }
 
+const LAZY_DRAW_LIMIT = 50;
+
+/** Admins: every event. Everyone else: the events they joined. Runs due draws first. */
 export async function listMyEvents(userId: UUID): Promise<EventSummary[]> {
   if (!isUuid(userId)) return [];
   const me = userId.toLowerCase();
+  const admin = await isAdmin(me);
+  const visible = admin ? "true" : "exists (select 1 from event_members v where v.event_id = e.id and v.user_id = $1)";
 
   const due = await pool.query<{ id: string }>(
-    `select e.id
-       from events e
-       join event_members m on m.event_id = e.id and m.user_id = $1
-      where e.status = 'open' and e.draw_at <= now()`,
-    [me],
+    `select e.id from events e
+      where e.status = 'open' and e.draw_at <= now() and ${visible}
+      order by e.draw_at
+      limit ${LAZY_DRAW_LIMIT}`,
+    admin ? [] : [me],
   );
   for (const { id } of due.rows) await lazyDraw(id);
 
   const { rows } = await pool.query(
     `select e.id, e.name, e.budget_gel, e.capacity, e.exchange_date, e.draw_at, e.status,
             e.host_id = $1 as is_host,
+            exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $1) as is_member,
             (select count(*)::int from event_members x where x.event_id = e.id) as member_count
        from events e
-       join event_members m on m.event_id = e.id and m.user_id = $1
+      where ${visible}
       order by e.draw_at desc, e.created_at desc`,
     [me],
   );
@@ -355,7 +380,8 @@ export async function listMyEvents(userId: UUID): Promise<EventSummary[]> {
         drawAt: toIso(r.draw_at),
         status: r.status,
         isHost: r.is_host,
-        recipient: await myRecipient(me, r.id, r.status),
+        isMember: r.is_member,
+        recipient: r.is_member && r.status === "drawn" ? await getMyRecipient(me, r.id) : null,
       }),
     ),
   );

@@ -2,8 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getMyAssignment } from "@/server/draw/assignment";
-import { getEventForMember } from "@/server/events/service";
+import { getIncomingGift, getMyAssignment } from "@/server/draw/assignment";
+import { getEventForViewer } from "@/server/events/service";
 import { DrawnView, CancelledView, OpenView } from "@/components/events/event-views";
 import { requireViewer } from "@/components/layout/viewer";
 import { ka } from "@/i18n/ka";
@@ -45,23 +45,26 @@ async function EventContent({ params }: { params: Promise<{ id: string }> }) {
   if (!isUuid(id)) notFound();
 
   const user = await requireViewer(`/events/${id}`);
-  // getEventForMember runs the lazy draw for a due event, so it must come before reading the assignment.
-  const event = await getEventForMember(user.id, id);
+  // getEventForViewer (member or admin) runs the lazy draw for a due event, so it comes before the assignment.
+  const event = await getEventForViewer(user.id, id);
   if (!event) notFound();
 
-  // The ONLY assignment read: the signed-in user's own recipient. Hosts get nothing extra.
-  const assignment = event.status === "drawn" ? await getMyAssignment(user.id, id) : null;
+  // Own private result only: the Santa's recipient (generated name + icon) and the gift coming to the viewer.
+  // Admins who did not join have neither; they see the pairing on /admin instead.
+  const isDrawn = event.status === "drawn" && event.isMember;
+  const assignment = isDrawn ? await getMyAssignment(user.id, id) : null;
+  const incoming = isDrawn ? await getIncomingGift(user.id, id) : null;
   const now = nowMs();
 
   return (
     <div>
       <BackLink />
       {event.status === "drawn" ? (
-        <DrawnView event={event} assignment={assignment} currentUserId={user.id} />
+        <DrawnView event={event} assignment={assignment} incoming={incoming} currentUserId={user.id} isAdmin={user.isAdmin} />
       ) : event.status === "cancelled_too_few" ? (
-        <CancelledView event={event} />
+        <CancelledView event={event} isAdmin={user.isAdmin} />
       ) : (
-        <OpenView event={event} currentUserId={user.id} now={now} />
+        <OpenView event={event} currentUserId={user.id} now={now} isAdmin={user.isAdmin} />
       )}
     </div>
   );

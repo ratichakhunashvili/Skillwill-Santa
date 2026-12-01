@@ -73,7 +73,7 @@ async function InviteContent({ params, searchParams }: { params: Params; searchP
         <JoinInvite code={code} auto={auto} />
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-center text-base text-muted">ღონისძიებაში გასაწევრიანებლად შედი ანგარიშში ან დარეგისტრირდი.</p>
+          <p className="text-center text-base text-muted">ღონისძიებას რომ შეუერთდე, შედი ანგარიშში ან დარეგისტრირდი.</p>
           <Link href={withNext("/sign-up", invitePath)} className={primaryButton}>
             რეგისტრაცია და შეერთება
           </Link>
@@ -104,7 +104,7 @@ function NotFound() {
     <Card className="flex flex-col items-center gap-3 text-center">
       <Parcel size={56} />
       <h1 className="text-name font-bold">მოწვევა ვერ მოიძებნა</h1>
-      <p className="text-base text-muted">ბმული ან კოდი არასწორია. გადაამოწმე და სცადე თავიდან.</p>
+      <p className="text-base text-muted">ბმული ან კოდი არასწორია. გადაამოწმე და სცადე ხელახლა.</p>
       <Link href="/join" className={`${secondaryButton} mt-1`}>
         შეიყვანე კოდი ხელით
       </Link>
@@ -124,9 +124,6 @@ function PreviewCard({ preview }: { preview: EventPreview }) {
           <h1 className="break-words text-name font-bold">{preview.name}</h1>
         </div>
       </div>
-      <p className="mt-2 text-meta text-muted">
-        {ka.events.host}: {preview.hostName}
-      </p>
 
       <TicketRule />
 

@@ -129,15 +129,6 @@ export function isSafeHttpUrl(url: string): boolean {
   }
 }
 
-/** First letter(s) for avatar placeholders. */
-export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const first = Array.from(parts[0])[0] ?? "?";
-  const second = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? "") : "";
-  return (first + second).toUpperCase();
-}
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Route params go straight into uuid columns; anything else is a 404, never a database error. */

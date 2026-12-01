@@ -5,14 +5,15 @@ import { useState, useTransition } from "react";
 import { createEventAction, updateEventAction } from "@/app/actions/events";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { MAX_CAPACITY, MIN_PARTICIPANTS, type ErrorCode, type EventInput } from "@/contracts";
 import { errorMessage, georgianFieldError, ka } from "@/i18n/ka";
 
 type FieldKey = keyof EventInput;
 type Errors = Partial<Record<FieldKey | "form", string>>;
 
-const FIELD_KEYS: readonly FieldKey[] = ["name", "budgetGel", "capacity", "exchangeDate", "drawAtLocal"];
+const FIELD_KEYS: readonly FieldKey[] = ["name", "budgetGel", "capacity", "exchangeDate", "drawAtLocal", "pickupNote"];
+const PICKUP_MAX = 300;
 
 export type EventFormProps =
   | { mode: "create" }
@@ -32,6 +33,7 @@ export function EventForm(props: EventFormProps) {
   const [capacity, setCapacity] = useState(initial ? String(initial.capacity) : "10");
   const [exchangeDate, setExchangeDate] = useState(initial?.exchangeDate ?? "");
   const [drawAt, setDrawAt] = useState(initial?.drawAtLocal ?? "");
+  const [pickupNote, setPickupNote] = useState(initial?.pickupNote ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [pending, startTransition] = useTransition();
 
@@ -47,6 +49,7 @@ export function EventForm(props: EventFormProps) {
     }
     if (!exchangeDate) next.exchangeDate = errorMessage("validation");
     if (!drawAt) next.drawAtLocal = errorMessage("validation");
+    if (pickupNote.trim().length > PICKUP_MAX) next.pickupNote = errorMessage("validation");
     if (Object.keys(next).length > 0 || budgetGel === null || cap === null) {
       setErrors(next);
       return;
@@ -59,6 +62,7 @@ export function EventForm(props: EventFormProps) {
       capacity: cap,
       exchangeDate,
       drawAtLocal: drawAt,
+      pickupNote: pickupNote.trim() || null,
     };
 
     startTransition(async () => {
@@ -148,6 +152,25 @@ export function EventForm(props: EventFormProps) {
           onChange={(e) => setExchangeDate(e.target.value)}
           invalid={!!errors.exchangeDate}
           required
+        />
+      </Field>
+
+      <Field
+        id="ev-pickup"
+        label={ka.eventForm.pickupNote}
+        optionalLabel={ka.common.optional}
+        hint={ka.eventForm.pickupNoteHint}
+        error={errors.pickupNote}
+      >
+        <Textarea
+          id="ev-pickup"
+          name="pickupNote"
+          value={pickupNote}
+          onChange={(e) => setPickupNote(e.target.value)}
+          placeholder={ka.eventForm.pickupNotePlaceholder}
+          maxLength={PICKUP_MAX}
+          rows={3}
+          invalid={!!errors.pickupNote}
         />
       </Field>
 

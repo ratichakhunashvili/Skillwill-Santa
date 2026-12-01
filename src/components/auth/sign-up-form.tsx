@@ -21,7 +21,7 @@ export function SignUpForm({ next }: { next: string }) {
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError("პაროლი უნდა იყოს მინიმუმ 8 სიმბოლო.");
+      setError("პაროლი მინიმუმ 8 სიმბოლოსგან უნდა შედგებოდეს.");
       return;
     }
     setError(null);

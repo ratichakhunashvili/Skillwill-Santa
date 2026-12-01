@@ -13,9 +13,9 @@ async function HeaderSession() {
   if (!user) return <SignedOutLinks />;
   return (
     <div className="flex items-center gap-2">
-      <TopNav />
-      <Link href="/profile" aria-label={ka.nav.profile} className="shrink-0 rounded-full">
-        <Avatar name={user.name} image={user.image} size={40} />
+      <TopNav isAdmin={user.isAdmin} />
+      <Link href="/profile" aria-label={ka.nav.profile} className="shrink-0 rounded-xl">
+        <Avatar avatar={user.avatar} size={40} />
       </Link>
     </div>
   );
@@ -23,7 +23,7 @@ async function HeaderSession() {
 
 async function SessionBottomNav() {
   const user = await getViewer();
-  return user ? <BottomTabBar /> : null;
+  return user ? <BottomTabBar isAdmin={user.isAdmin} /> : null;
 }
 
 export function SiteHeader() {

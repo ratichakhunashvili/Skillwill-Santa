@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pool } from "@/server/db";
 import { createTestUser, createTestUsers } from "../helpers/fixtures";
 import { cleanupEvents, makeEvent } from "../events/_helpers";
-import { getEventForMember, joinEvent, listMyEvents } from "@/server/events/service";
+import { getEventForViewer, joinEvent, listMyEvents } from "@/server/events/service";
 import { runDraw } from "@/server/draw/run-draw";
 import { getMyAssignment } from "@/server/draw/assignment";
 import type { UUID } from "@/contracts";
@@ -44,8 +44,8 @@ describe("getMyAssignment", () => {
     ]);
     expect(hostView!.receiver.userId).toBe(rows[0].receiver_id);
     // The result carries exactly one person and that person's wishlist, nothing about other givers.
-    expect(Object.keys(hostView!).sort()).toEqual(["eventId", "receiver", "wishlist"]);
-    expect(Object.keys(hostView!.receiver).sort()).toEqual(["displayName", "image", "userId"]);
+    expect(Object.keys(hostView!).sort()).toEqual(["eventId", "giftStatus", "receiver", "wishlist"]);
+    expect(Object.keys(hostView!.receiver).sort()).toEqual(["alias", "avatar", "userId"]);
   });
 
   it("returns null for non-members, undrawn events and malformed ids", async () => {
@@ -96,15 +96,15 @@ describe("getMyAssignment", () => {
 });
 
 describe("member views expose only the caller's own recipient", () => {
-  it("getEventForMember and listMyEvents match getMyAssignment for each caller", async () => {
+  it("getEventForViewer and listMyEvents match getMyAssignment for each caller", async () => {
     const users = await createTestUsers(4);
     const eventId = await drawnEvent(users);
     for (const u of users) {
       const mine = await getMyAssignment(u, eventId);
-      const detail = await getEventForMember(u, eventId);
+      const detail = await getEventForViewer(u, eventId);
       expect(detail!.recipient).toEqual(mine!.receiver);
       // Members are listed as plain people, with no pairing information.
-      for (const m of detail!.members) expect(Object.keys(m).sort()).toEqual(["displayName", "image", "userId"]);
+      for (const m of detail!.members) expect(Object.keys(m).sort()).toEqual(["alias", "avatar", "userId"]);
       expect(JSON.stringify(detail)).not.toMatch(/giver|receiver|assignment/i);
 
       const listed = (await listMyEvents(u)).find((e) => e.id === eventId);

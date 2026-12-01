@@ -2,6 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { pool, withTx } from "@/server/db";
 import { isUuid } from "@/server/events/validate";
+import { isAdmin } from "@/server/auth/admin";
 import { MIN_PARTICIPANTS, type DrawOutcome, type DrawTrigger, type UUID } from "@/contracts";
 import { derange } from "./derange";
 
@@ -30,21 +31,20 @@ async function drawLocked(
   const locked = await c.query("select id from events where id = $1 for update", [eventId]);
   if (locked.rowCount === 0) return { outcome: "not_found" };
 
+  // "Draw now" is for admins only (any admin, not just the host), whatever the event state.
+  if (trigger === "manual" && !(await isAdmin(actorUserId, c))) return { outcome: "forbidden" };
+
   // 2. Re-read state under the lock. The database clock is the only time authority;
   //    clock_timestamp() is read after the lock wait, not at transaction start.
-  const { rows } = await c.query<{ host_id: string; status: string; due: boolean }>(
-    "select host_id, status, clock_timestamp() >= draw_at as due from events where id = $1",
+  const { rows } = await c.query<{ status: string; due: boolean }>(
+    "select status, clock_timestamp() >= draw_at as due from events where id = $1",
     [eventId],
   );
   const ev = rows[0];
   if (ev.status === "drawn") return { outcome: "already_drawn" };
   if (ev.status === "cancelled_too_few") return { outcome: "already_cancelled" };
 
-  if (trigger === "manual") {
-    if (typeof actorUserId !== "string" || actorUserId.toLowerCase() !== ev.host_id) return { outcome: "forbidden" };
-  } else if (!ev.due) {
-    return { outcome: "not_due" };
-  }
+  if (trigger !== "manual" && !ev.due) return { outcome: "not_due" };
 
   // 3. Participants = members right now (joins after the cutoff are impossible, and
   //    leave/remove/join all take this same row lock).

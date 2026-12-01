@@ -7,10 +7,9 @@ import type { ActionResult, UUID, WishlistItem, WishlistItemInput } from "@/cont
 
 const UNAUTH = { ok: false, error: "unauthenticated" } as const;
 
-// A wishlist is shown on /wishlist, on /people/[id] and to the person who drew its owner (event pages).
+// A wishlist is shown on /wishlist (its owner) and to the person who drew its owner (event pages).
 function refresh() {
   revalidatePath("/wishlist");
-  revalidatePath("/people", "layout");
   revalidatePath("/events", "layout");
 }
 

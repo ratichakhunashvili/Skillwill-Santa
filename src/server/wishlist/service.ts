@@ -24,20 +24,20 @@ function isUrlString(s: string): boolean {
 
 /** Validates untrusted input (server actions receive whatever the client sends). */
 export function parseItemInput(input: unknown): { ok: true; data: Clean } | { ok: false; fieldErrors: Record<string, string> } {
-  if (typeof input !== "object" || input === null) return { ok: false, fieldErrors: { name: "მიუთითე სახელი" } };
+  if (typeof input !== "object" || input === null) return { ok: false, fieldErrors: { name: "მიუთითე დასახელება" } };
   const raw = input as Record<string, unknown>;
   const errors: Record<string, string> = {};
 
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
-  if (!name) errors.name = "მიუთითე ნივთის სახელი";
-  else if (name.length > 200) errors.name = "სახელი არ უნდა აღემატებოდეს 200 სიმბოლოს";
+  if (!name) errors.name = "მიუთითე სურვილის დასახელება";
+  else if (name.length > 200) errors.name = "დასახელება 200 სიმბოლოს არ უნდა აღემატებოდეს";
 
   let note: string | null = null;
   if (raw.note != null) {
     if (typeof raw.note !== "string") errors.note = "შენიშვნა არასწორია";
     else {
       const n = raw.note.trim();
-      if (n.length > 1000) errors.note = "შენიშვნა არ უნდა აღემატებოდეს 1000 სიმბოლოს";
+      if (n.length > 1000) errors.note = "შენიშვნა 1000 სიმბოლოს არ უნდა აღემატებოდეს";
       else note = n || null;
     }
   }
@@ -48,7 +48,7 @@ export function parseItemInput(input: unknown): { ok: true; data: Clean } | { ok
     else {
       const u = raw.url.trim();
       if (u.length > 2000) errors.url = "ბმული ძალიან გრძელია";
-      else if (u && !isUrlString(u)) errors.url = "ბმული უნდა იწყებოდეს http:// ან https://";
+      else if (u && !isUrlString(u)) errors.url = "ბმული http://-ით ან https://-ით უნდა იწყებოდეს";
       else url = u || null;
     }
   }
@@ -57,7 +57,7 @@ export function parseItemInput(input: unknown): { ok: true; data: Clean } | { ok
   if (raw.priceGel != null && raw.priceGel !== "") {
     const p = raw.priceGel;
     if (typeof p !== "number" || !Number.isFinite(p) || p < 0 || p >= 1e8) {
-      errors.priceGel = "ფასი უნდა იყოს 0-ზე მეტი ან ტოლი რიცხვი";
+      errors.priceGel = "ფასი უარყოფითი ვერ იქნება";
     } else {
       priceGel = Math.round(p * 100) / 100;
     }

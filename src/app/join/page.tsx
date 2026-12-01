@@ -24,7 +24,7 @@ async function JoinContent() {
         <Parcel size={48} />
         <h1 className="text-[2rem] font-bold leading-10 sm:text-display">კოდით შეერთება</h1>
       </div>
-      <p className="text-base text-muted">შეიყვანე 6-სიმბოლოიანი კოდი, რომელიც ღონისძიების ორგანიზატორმა გამოგიგზავნა.</p>
+      <p className="text-base text-muted">შეიყვანე 6-ნიშნა კოდი, რომელიც ღონისძიების ორგანიზატორმა გამოგიგზავნა.</p>
       <div className={cardClass}>
         <JoinCodeForm />
       </div>

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getEventForMember } from "@/server/events/service";
+import { getEventForViewer } from "@/server/events/service";
 import { EventForm } from "@/components/events/event-form";
-import { requireViewer } from "@/components/layout/viewer";
+import { requireAdmin } from "@/server/auth/session";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
@@ -20,10 +20,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 async function EditEventContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const user = await requireViewer(`/events/${id}/edit`);
-  const event = await getEventForMember(user.id, id);
-  // Only the host edits settings; everyone else gets the same 404 as a non-member.
-  if (!event || !event.isHost) notFound();
+  const user = await requireAdmin(`/events/${id}/edit`);
+  const event = await getEventForViewer(user.id, id);
+  // Only admins edit settings (requireAdminViewer already turned everyone else away).
+  if (!event) notFound();
 
   return (
     <div className="mx-auto max-w-xl">
@@ -48,6 +48,7 @@ async function EditEventContent({ params }: { params: Promise<{ id: string }> })
               capacity: event.capacity,
               exchangeDate: event.exchangeDate.slice(0, 10),
               drawAtLocal: toTbilisiInputValue(event.drawAt),
+              pickupNote: event.pickupNote,
             }}
           />
         </Card>

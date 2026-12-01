@@ -1,29 +1,29 @@
-import { initialsOf } from "@/lib/format";
+/* eslint-disable @next/next/no-img-element -- static webp icons with fixed sizes */
+import { AVATARS, type AvatarSlug } from "@/contracts";
 
-/** Avatar with an initials fallback. Remote images are plain <img> (arbitrary Google hosts), decorative alt. */
-export function Avatar({ name, image, size = 40 }: { name: string; image?: string | null; size?: number }) {
-  const style = { width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.38)) };
-  if (image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={image}
-        alt=""
-        width={size}
-        height={size}
-        referrerPolicy="no-referrer"
-        className="shrink-0 rounded-full border-2 border-plum bg-gold object-cover"
-        style={style}
-      />
-    );
-  }
+const KNOWN = new Set<string>(AVATARS.map((a) => a.slug));
+
+/** The icon file for an avatar: the 96 px file up to 48 px on screen (2x density), the 256 px file above. */
+export function avatarSrc(slug: AvatarSlug, size: number): string {
+  const safe = KNOWN.has(slug) ? slug : "gift";
+  return size <= 48 ? `/avatars/${safe}-96.webp` : `/avatars/${safe}.webp`;
+}
+
+/**
+ * A person's icon. People appear only as a generated name plus one of the 20 icons: real names, Google photos
+ * and initials are never shown. The name is always written next to the icon, so the image is decorative.
+ */
+export function Avatar({ avatar, size = 40, className = "" }: { avatar: AvatarSlug; size?: number; className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-plum bg-gold font-bold text-plum"
-      style={style}
-    >
-      {initialsOf(name)}
-    </span>
+    <img
+      src={avatarSrc(avatar, size)}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      className={`shrink-0 rounded-xl border-2 border-plum bg-snow object-contain ${className}`}
+      style={{ width: size, height: size }}
+    />
   );
 }

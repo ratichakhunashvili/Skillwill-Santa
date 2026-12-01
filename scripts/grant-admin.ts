@@ -1,0 +1,38 @@
+// Grants (or revokes) admin rights by user id. Admin rights are never derived from an email address.
+// Usage: npx tsx scripts/grant-admin.ts <user-id>            (DATABASE_URL from .env.local, i.e. the dev branch)
+//        npx tsx scripts/grant-admin.ts <user-id> --revoke
+//        DATABASE_URL=... npx tsx scripts/grant-admin.ts <user-id>
+// The user must have signed in once (so their profiles row exists).
+import { config } from "dotenv";
+import { Client } from "pg";
+
+config({ path: ".env.local", quiet: true });
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function main() {
+  const [userId, flag] = process.argv.slice(2);
+  if (!userId || !UUID_RE.test(userId) || (flag && flag !== "--revoke")) {
+    throw new Error("usage: npx tsx scripts/grant-admin.ts <user-id> [--revoke]");
+  }
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    if (flag === "--revoke") {
+      const { rowCount } = await client.query("delete from admins where user_id = $1", [userId]);
+      console.log(rowCount ? "admin rights revoked" : "was not an admin");
+      return;
+    }
+    const profile = await client.query("select 1 from profiles where user_id = $1", [userId]);
+    if (profile.rowCount === 0) throw new Error("no profile with that id (the user must sign in once first)");
+    await client.query("insert into admins (user_id) values ($1) on conflict do nothing", [userId]);
+    console.log("admin rights granted");
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((err) => {
+  console.error((err as Error).message);
+  process.exit(1);
+});

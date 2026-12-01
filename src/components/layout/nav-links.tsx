@@ -2,23 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Gift, ListChecks, UserRound, Users } from "lucide-react";
+import { Gift, ListChecks, ShieldCheck, UserRound } from "lucide-react";
 import { ka } from "@/i18n/ka";
 
-const items = [
+const baseItems = [
   { href: "/events", label: ka.nav.events, Icon: Gift },
   { href: "/wishlist", label: ka.nav.wishlist, Icon: ListChecks },
-  { href: "/people", label: ka.nav.people, Icon: Users },
   { href: "/profile", label: ka.nav.profile, Icon: UserRound },
 ] as const;
+
+const adminItem = { href: "/admin", label: ka.nav.admin, Icon: ShieldCheck } as const;
+
+/** The admin entry is only offered to admins; everyone else gets three destinations. */
+function navItems(isAdmin: boolean) {
+  return isAdmin ? [...baseItems, adminItem] : [...baseItems];
+}
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /** Desktop top navigation. */
-export function TopNav() {
+export function TopNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
+  const items = navItems(isAdmin);
   return (
     <nav aria-label={ka.nav.main} className="hidden items-center gap-1 md:flex">
       {items.map(({ href, label }) => {
@@ -41,15 +48,16 @@ export function TopNav() {
 }
 
 /** Phone bottom tab bar (hidden from md up). */
-export function BottomTabBar() {
+export function BottomTabBar({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
+  const items = navItems(isAdmin);
   return (
     <nav
       aria-label={ka.nav.main}
       className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-plum bg-snow md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
+      <ul className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map(({ href, label, Icon }) => {
           const active = isActive(pathname, href);
           return (

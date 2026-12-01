@@ -20,16 +20,19 @@ export default function EventsPage() {
 
 async function EventsContent() {
   const user = await requireViewer("/events");
-  // listMyEvents runs the lazy draw for due events and returns only the caller's own recipient.
+  // listMyEvents runs the lazy draw for due events. Admins get every event; others get the events they joined,
+  // each with only their own recipient (generated name + icon).
   const events: EventSummary[] = await listMyEvents(user.id);
   const now = nowMs();
 
   const actions = (
     <>
-      <ButtonLink href="/events/new" size="sm">
-        <Plus size={18} aria-hidden="true" />
-        {ka.events.newEvent}
-      </ButtonLink>
+      {user.isAdmin ? (
+        <ButtonLink href="/events/new" size="sm">
+          <Plus size={18} aria-hidden="true" />
+          {ka.events.newEvent}
+        </ButtonLink>
+      ) : null}
       <ButtonLink href="/join" size="sm" variant="secondary">
         <KeyRound size={18} aria-hidden="true" />
         {ka.events.joinByCode}
@@ -41,7 +44,19 @@ async function EventsContent() {
     <div>
       <PageHeading title={ka.events.title} actions={actions} />
       {events.length === 0 ? (
-        <EmptyState title={ka.events.emptyTitle} text={ka.events.emptyText} />
+        user.isAdmin ? (
+          <EmptyState
+            title={ka.events.emptyAdminTitle}
+            text={ka.events.emptyAdminText}
+            action={<ButtonLink href="/events/new">{ka.events.newEvent}</ButtonLink>}
+          />
+        ) : (
+          <EmptyState
+            title={ka.events.emptyTitle}
+            text={ka.events.emptyText}
+            action={<ButtonLink href="/join">{ka.events.joinByCode}</ButtonLink>}
+          />
+        )
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {events.map((event) => (

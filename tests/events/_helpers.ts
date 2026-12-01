@@ -1,9 +1,10 @@
-// Shared helpers for tests/events and tests/draw (Worker 1). Not a test file.
+// Shared helpers for tests/events, tests/draw and tests/gifts. Not a test file.
 import { randomUUID } from "node:crypto";
 import { pool } from "@/server/db";
-import { createEvent } from "@/server/events/service";
+import { createEvent, joinEvent } from "@/server/events/service";
 import { toTbilisiLocalInput } from "@/lib/tbilisi";
 import type { EventInput, UUID } from "@/contracts";
+import { makeAdmin } from "../helpers/fixtures";
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,14 +33,30 @@ export function eventInput(over: Partial<EventInput> = {}): EventInput {
 
 const createdEvents: UUID[] = [];
 
-export async function makeEvent(
-  hostId: UUID,
+/** Creates an event without joining anyone (v2: the admin host is not auto-joined). `adminId` must be an admin. */
+export async function makeBareEvent(
+  adminId: UUID,
   over: Partial<EventInput> = {},
 ): Promise<{ eventId: UUID; joinCode: string }> {
-  const res = await createEvent(hostId, eventInput(over));
+  const res = await createEvent(adminId, eventInput(over));
   if (!res.ok) throw new Error(`createEvent failed: ${res.error} ${JSON.stringify(res.fieldErrors)}`);
   createdEvents.push(res.data.eventId);
   return res.data;
+}
+
+/**
+ * v1-shaped event: `host` is made an admin, creates the event and then joins it through the invite like anyone
+ * else, so the host holds a seat (keeps the v1 seat arithmetic of the older tests).
+ */
+export async function makeEvent(
+  host: UUID,
+  over: Partial<EventInput> = {},
+): Promise<{ eventId: UUID; joinCode: string }> {
+  await makeAdmin(host);
+  const ev = await makeBareEvent(host, over);
+  const joined = await joinEvent(host, ev.joinCode);
+  if (!joined.ok) throw new Error(`host join failed: ${joined.error}`);
+  return ev;
 }
 
 export function trackEvent(eventId: UUID): void {
@@ -68,7 +85,7 @@ export async function eventRow(eventId: UUID): Promise<{
   return rows[0];
 }
 
-/** Delete the events this test file created (members cascade). */
+/** Delete the events this test file created (members, assignments, gifts and outbox rows cascade). */
 export async function cleanupEvents(): Promise<void> {
   if (createdEvents.length === 0) return;
   await pool.query("delete from events where id = any($1::uuid[])", [createdEvents.splice(0)]);

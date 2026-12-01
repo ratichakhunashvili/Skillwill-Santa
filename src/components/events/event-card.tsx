@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Parcel } from "@/components/ui/logo";
 import { TicketRule } from "@/components/ui/motifs";
@@ -37,7 +38,10 @@ export function EventCard({ event, now }: { event: EventSummary; now: number }) 
         {drawn && event.recipient ? (
           <div className="mt-4">
             <p className="text-meta font-bold">{ka.events.recipientLabel}</p>
-            <p className="break-words text-name font-bold">{event.recipient.displayName}</p>
+            <div className="mt-1 flex min-w-0 items-center gap-3">
+              <Avatar avatar={event.recipient.avatar} size={48} />
+              <p className="min-w-0 break-words text-name font-bold">{event.recipient.alias}</p>
+            </div>
             <FactRows
               className="mt-3"
               rows={[

@@ -65,7 +65,7 @@ export function WishlistItemBody({ item }: { item: WishlistItem }) {
 }
 
 /**
- * Read-only wishlist, used for the recipient and for /people/[userId]. Someone else's empty list shows the
+ * Read-only wishlist of the recipient, seen only by that recipient's Santa. An empty list shows the
  * third-person empty state alone, with no action.
  */
 export function WishlistView({ items, emptyText }: { items: WishlistItem[]; emptyText: string }) {

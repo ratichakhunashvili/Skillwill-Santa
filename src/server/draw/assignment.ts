@@ -2,28 +2,60 @@ import "server-only";
 import { pool } from "@/server/db";
 import { listWishlist } from "@/server/wishlist/read";
 import { isUuid } from "@/server/events/validate";
-import type { MyAssignment, UUID } from "@/contracts";
+import type { AvatarSlug, GiftStatus, MyAssignment, PersonRef, UUID } from "@/contracts";
 
-/**
- * THE ONLY read path for assignments. Returns the receiver that `giverId` draws in `eventId`,
- * with the receiver's wishlist. Callers must pass the signed-in user's own id as `giverId`;
- * nothing in the app may look up another giver's assignment.
- */
-export async function getMyAssignment(giverId: UUID, eventId: UUID): Promise<MyAssignment | null> {
-  if (!isUuid(giverId) || !isUuid(eventId)) return null;
-  const { rows } = await pool.query<{ receiver_id: string; display_name: string; image: string | null }>(
-    `select a.receiver_id, p.display_name, p.image
+// THE read path for assignments (together with ./gifts.ts, which this module re-exports).
+// A giver only ever learns their own receiver, shown by generated name + icon; the receiver's wishlist is
+// readable by anyone else only through getMyAssignment.
+
+export {
+  approveGift,
+  getIncomingGift,
+  listGiftRows,
+  markGiftReady,
+  retryGiftEmail,
+} from "./gifts";
+
+interface ReceiverRow {
+  receiver_id: string;
+  alias: string;
+  avatar: AvatarSlug;
+  gift_status: GiftStatus | null;
+}
+
+async function receiverOf(giverId: string, eventId: string): Promise<ReceiverRow | null> {
+  const { rows } = await pool.query<ReceiverRow>(
+    `select a.receiver_id, p.alias, p.avatar, g.status as gift_status
        from assignments a
        join profiles p on p.user_id = a.receiver_id
+       left join gifts g on g.event_id = a.event_id and g.giver_id = a.giver_id
       where a.event_id = $1 and a.giver_id = $2`,
     [eventId, giverId],
   );
-  const row = rows[0];
+  return rows[0] ?? null;
+}
+
+/**
+ * The receiver that `giverId` draws in `eventId`, with the receiver's wishlist and the giver's own gift status.
+ * Callers must pass the signed-in user's own id as `giverId`; nothing in the app may look up another giver's
+ * assignment (admins use listGiftRows instead).
+ */
+export async function getMyAssignment(giverId: UUID, eventId: UUID): Promise<MyAssignment | null> {
+  if (!isUuid(giverId) || !isUuid(eventId)) return null;
+  const row = await receiverOf(giverId, eventId);
   if (!row) return null;
   const wishlist = await listWishlist(row.receiver_id);
   return {
     eventId,
-    receiver: { userId: row.receiver_id, displayName: row.display_name, image: row.image },
+    receiver: { userId: row.receiver_id, alias: row.alias, avatar: row.avatar },
     wishlist,
+    giftStatus: row.gift_status ?? "not_ready",
   };
+}
+
+/** Just the caller's own receiver (generated name + icon), for event lists and headers. */
+export async function getMyRecipient(giverId: UUID, eventId: UUID): Promise<PersonRef | null> {
+  if (!isUuid(giverId) || !isUuid(eventId)) return null;
+  const row = await receiverOf(giverId, eventId);
+  return row ? { userId: row.receiver_id, alias: row.alias, avatar: row.avatar } : null;
 }
