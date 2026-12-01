@@ -52,8 +52,9 @@ async function EventContent({ params }: { params: Promise<{ id: string }> }) {
   // Own private result only: the Santa's recipient (generated name + icon) and the gift coming to the viewer.
   // Admins who did not join have neither; they see the pairing on /admin instead.
   const isDrawn = event.status === "drawn" && event.isMember;
-  const assignment = isDrawn ? await getMyAssignment(user.id, id) : null;
-  const incoming = isDrawn ? await getIncomingGift(user.id, id) : null;
+  const [assignment, incoming] = isDrawn
+    ? await Promise.all([getMyAssignment(user.id, id), getIncomingGift(user.id, id)])
+    : [null, null];
   const now = nowMs();
 
   return (

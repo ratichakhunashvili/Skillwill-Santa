@@ -2,6 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { pool, withTx } from "@/server/db";
 import { runDraw } from "@/server/draw/run-draw";
+import { forgetNextDue } from "@/server/draw/next-due";
 import { getMyRecipient } from "@/server/draw/assignment";
 import { isAdmin } from "@/server/auth/admin";
 import {
@@ -98,7 +99,24 @@ async function checkDates(c: PoolClient, v: ValidEventInput): Promise<Fail | nul
 // ---------- create / update (admins only) ----------
 
 /** The creating admin becomes the host but does not take a seat; admins join through the invite like anyone. */
+/** Admin-only: creates an event (the admin hosts it but is not auto-joined). */
 export async function createEvent(
+  adminId: UUID,
+  input: EventInput,
+): Promise<ActionResult<{ eventId: UUID; joinCode: string }>> {
+  const res = await createEventTx(adminId, input);
+  if (res.ok) await forgetNextDue();
+  return res;
+}
+
+/** Admin-only: edits an open event before its cutoff. */
+export async function updateEvent(adminId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
+  const res = await updateEventTx(adminId, eventId, input);
+  if (res.ok) await forgetNextDue();
+  return res;
+}
+
+async function createEventTx(
   adminId: UUID,
   input: EventInput,
 ): Promise<ActionResult<{ eventId: UUID; joinCode: string }>> {
@@ -153,7 +171,7 @@ export async function updatePickupNote(adminId: UUID, eventId: UUID, note: strin
   });
 }
 
-export async function updateEvent(adminId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
+async function updateEventTx(adminId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
   if (!isUuid(adminId)) return fail("unauthenticated");
   if (!(await isAdmin(adminId))) return fail("forbidden");
   const v = validateEventInput(input);
@@ -201,25 +219,27 @@ export async function joinEvent(userId: UUID, joinCode: string): Promise<ActionR
   if (!code) return fail("not_found");
   if (!isUuid(userId)) return fail("unauthenticated");
 
-  return withTx(async (c) => {
-    const ev = await lockEvent(c, "join_code", code);
-    if (!ev) return fail("not_found");
-    // Re-opening an invite never takes a second seat, whatever the event state.
-    if (await isMember(c, ev.id, userId)) return ok({ eventId: ev.id, alreadyMember: true });
-    if (ev.status !== "open") return fail("event_closed");
-    if (!ev.before_cutoff) return fail("deadline_passed");
-    const removed = await c.query(
-      "select 1 from event_removed_members where event_id = $1 and user_id = $2",
-      [ev.id, userId],
-    );
-    if ((removed.rowCount ?? 0) > 0) return fail("forbidden");
-    if (ev.member_count >= ev.capacity) return fail("event_full");
-    const ins = await c.query(
-      "insert into event_members (event_id, user_id) values ($1, $2) on conflict do nothing",
-      [ev.id, userId],
-    );
-    return ok({ eventId: ev.id, alreadyMember: ins.rowCount === 0 });
-  });
+  // One round trip: join_event() (migration 0202) locks the event row, checks membership, state, the DB-clock
+  // cutoff, removal and capacity, and inserts — so the lock is held for about a millisecond even in a QR rush.
+  // Re-opening an invite never takes a second seat, whatever the event state.
+  const { rows } = await pool.query<{ result: string; event_id: string | null; already_member: boolean }>(
+    "select result, event_id, already_member from join_event($1, $2)",
+    [code, userId],
+  );
+  const r = rows[0];
+  if (!r || !r.event_id) return fail("not_found");
+  switch (r.result) {
+    case "ok":
+      return ok({ eventId: r.event_id, alreadyMember: r.already_member });
+    case "event_closed":
+    case "deadline_passed":
+    case "forbidden":
+    case "event_full":
+    case "not_found":
+      return fail(r.result);
+    default:
+      throw new Error("join_event returned an unexpected result");
+  }
 }
 
 /** Any member may leave while the event is open (the admin host joined voluntarily, so may leave too). */

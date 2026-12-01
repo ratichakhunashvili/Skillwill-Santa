@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { runDueDraws } from "@/server/draw/run-draw";
+import { canSkipDueCheck, rememberNextDue } from "@/server/draw/next-due";
 
 // Target of the Vercel Schedule "draw-due" (vercel.json, path target, POST, every 15 min UTC).
 // A path target is publicly reachable, so every request must carry
@@ -28,6 +29,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!isAuthorized(request.headers.get("authorization"))) {
     return Response.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   }
+  // Nothing due yet (per the runtime cache): answer without touching the database, so it can stay asleep.
+  if (await canSkipDueCheck()) {
+    return Response.json({ processed: 0, drawn: 0, cancelled: 0, failed: 0, skipped: true }, { headers: NO_STORE });
+  }
   const counts = await runDueDraws(); // counts only, never ids of people
+  await rememberNextDue();
   return Response.json(counts, { headers: NO_STORE });
 }

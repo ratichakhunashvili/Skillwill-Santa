@@ -12,7 +12,7 @@ export const pool: Pool =
   globalForPool.__santaPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: 5,
+    max: 10,
     idleTimeoutMillis: 5_000,
   });
 
