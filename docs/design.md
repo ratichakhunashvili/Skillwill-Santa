@@ -69,3 +69,29 @@ Vercel Schedules on Hobby: most frequent cron every 15 min, jitter always 15 min
 - Unattended: draw completes 0–30 min after `draw_at` (typically ~15–20).
 - Pro would allow every minute with 1-min jitter (≤ ~2 min).
 - Neon free compute: a 15-min check wakes the database; measure CU-hours on the test deployment and report.
+
+---
+
+# v2 — anonymity, admin, gift approval, email, avatars (approved 2026-12-01)
+
+Owner's decisions: **fully anonymous**, **only the admin creates events**, **emails from a Skillwill domain** (Resend), **admin = the owner's Skillwill account**. These rules replace any v1 rule they contradict.
+
+**Generated identities.** On first sign-in every profile gets a random avatar (one of the owner's 20 icons in `public/avatars`) and a unique generated name `"{adjective} {avatar noun}"` from `AVATARS` / `ALIAS_ADJECTIVES` (e.g. "იდუმალი ირემი"); when all 400 combinations are used, append " 2", " 3", …. People can pick another icon (the noun follows the icon) or re-roll the adjective. Everywhere a non-admin sees another person (member lists, recipient card, event list) they see **only** generated name + icon — never real name, email or Google photo. Real name is collected at sign-up, is private, and is shown only to that person (profile) and to admins.
+
+**Directory removed.** No people search, no `/people` pages. A wishlist is visible only to: its owner, the owner's Santa in a drawn event (through `getMyAssignment`), and admins.
+
+**Admin.** Admin rights come from the `admins` table (`user_id`), granted manually by user id — never by email match (email verification is off, so an email alone proves nothing). Admins create, edit, draw and manage all events; the creating admin is the host but is **not** auto-joined (admins can join through the QR/link like anyone). Admins see real names, emails and the giver→recipient pairing on the admin dashboard — this is the deliberate exception to assignment secrecy, needed so the admin can label and hand over gifts. Non-admins still see only their own assignment.
+
+**Gift flow.**
+1. After the draw, the Santa sees their recipient (generated name + icon + wishlist) and a button **"საჩუქარი მზადაა"** — meaning the gift is prepared and handed to the organiser. They can undo it until it is approved.
+2. The admin dashboard (`/admin`) lists, per drawn event, every giver with status (not ready / ready / approved), real names of giver and recipient, and an **Approve** button for ready gifts.
+3. Approving records `approved_at`/`approved_by` and queues one email to the **recipient** (real email): "your gift is ready", the event name, and the event's pickup note. Sending is idempotent (one email per approved gift); failures are visible on the dashboard with a retry button.
+4. The recipient's event page shows "შენი საჩუქარი მზადაა" once approved (never before), and never who the Santa is.
+
+**Email.** Outbox table (to, subject, html/text, status, attempts, provider id, error) + Resend transport via `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `Skillwill Santa <santa@skillwill.edu.ge>`, after the skillwill.edu.ge DNS records Resend issues are added). Without a key the email is recorded with status `skipped_no_provider`. Email copy is Georgian (C1), plain and short; no tracking pixels.
+
+**Events (changes).** New optional field `pickup_note` (≤ 300 chars): where approved gifts are collected. Event pages show it to members. Only admins see create/edit/draw/remove controls.
+
+**Look and feel.** Background: optimised, subtle Christmas animation (falling snow in 2–3 layers + softly twinkling lights), compositor-only (`transform`/`opacity`), no layout work per frame, paused when the tab is hidden, disabled under `prefers-reduced-motion`, content stays readable (contrast unchanged).
+
+**Georgian.** All UI and email copy is reviewed to native, C1-level Georgian: correct case government, natural word order, consistent terminology (საიდუმლო სანტა, ღონისძიება, წილისყრა, მიმღები, სურვილების სია, ორგანიზატორი), Georgian typographic quotes „…“, no calques from English.
