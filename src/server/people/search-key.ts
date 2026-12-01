@@ -12,9 +12,17 @@ export function normalizeQuery(text: string): string {
   return text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Latin spellings that mean the same Georgian sound are folded onto one form: c -> ts, x -> kh, w -> v. */
+/**
+ * Latin spellings that mean the same Georgian sound are folded onto one form:
+ * ck -> k, q -> k (so "Nick" ~ "ნიკ", "kipiani" ~ "ყიფიანი"), c -> ts, x -> kh, w -> v.
+ */
 function foldLatin(lower: string): string {
-  return lower.replace(/c(?!h)/g, "ts").replace(/x/g, "kh").replace(/w/g, "v");
+  return lower
+    .replace(/ck/g, "k")
+    .replace(/q/g, "k")
+    .replace(/c(?!h)/g, "ts")
+    .replace(/x/g, "kh")
+    .replace(/w/g, "v");
 }
 
 /**

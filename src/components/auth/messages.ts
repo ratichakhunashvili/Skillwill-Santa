@@ -47,6 +47,8 @@ export function joinErrorMessage(code: string): string {
       return "შეერთების ვადა გავიდა.";
     case "not_found":
       return "ღონისძიება ვერ მოიძებნა.";
+    case "forbidden":
+      return "ორგანიზატორმა ამ ღონისძიებიდან გაგრიცხა, ამიტომ თავიდან შეერთება შეუძლებელია.";
     case "unauthenticated":
       return "გთხოვთ, ჯერ შეხვიდე ანგარიშში.";
     default:

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
-import { safeNextPath } from "@/lib/next-path";
+import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
 import { authErrorMessage, authText } from "./messages";
 import { errorClass, inputClass, labelClass, primaryButton } from "./styles";
 
@@ -25,6 +25,7 @@ export function SignInForm({ next }: { next: string }) {
         return;
       }
       // Full navigation: the server must see the new session cookie, and no signed-out page may stay cached.
+      rememberJoinIntent(next);
       window.location.replace(safeNextPath(next));
     } catch {
       setError(authErrorMessage(null, "sign-in"));

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
-import { safeNextPath } from "@/lib/next-path";
+import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
 import { authErrorMessage, authText, MIN_PASSWORD_LENGTH } from "./messages";
 import { errorClass, inputClass, labelClass, primaryButton } from "./styles";
 
@@ -34,6 +34,7 @@ export function SignUpForm({ next }: { next: string }) {
         return;
       }
       // Full navigation: the server must see the new session cookie. For an invite this lands on /j/{code}?auto=1.
+      rememberJoinIntent(next);
       window.location.replace(safeNextPath(next));
     } catch {
       setError(authErrorMessage(null, "sign-up"));

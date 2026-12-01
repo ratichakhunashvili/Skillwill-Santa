@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { joinEventAction } from "@/app/actions/events";
+import { consumeJoinIntent } from "@/lib/next-path";
 import { joinErrorMessage } from "./messages";
 import { errorClass, primaryButton } from "./styles";
 
@@ -35,7 +36,13 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
   useEffect(() => {
     if (!auto || started.current) return;
     started.current = true;
-    void join();
+    // `?auto=1` alone is not enough: someone could send that link to enrol a colleague silently.
+    // Auto-join only when this tab just came back from our own sign-in/up for this code.
+    if (consumeJoinIntent(code)) {
+      void join();
+    } else {
+      setPending(false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto]);
 
@@ -48,7 +55,7 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
       ) : null}
       {auto && pending ? (
         <p className="text-center text-sm text-muted" aria-live="polite">
-          გაერთიანდები ღონისძიებაში...
+          უერთდები ღონისძიებას...
         </p>
       ) : (
         <button type="button" onClick={join} disabled={pending} className={primaryButton}>

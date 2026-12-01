@@ -168,6 +168,11 @@ export async function joinEvent(userId: UUID, joinCode: string): Promise<ActionR
     if (await isMember(c, ev.id, userId)) return ok({ eventId: ev.id, alreadyMember: true });
     if (ev.status !== "open") return fail("event_closed");
     if (!ev.before_cutoff) return fail("deadline_passed");
+    const removed = await c.query(
+      "select 1 from event_removed_members where event_id = $1 and user_id = $2",
+      [ev.id, userId],
+    );
+    if ((removed.rowCount ?? 0) > 0) return fail("forbidden");
     if (ev.member_count >= ev.capacity) return fail("event_full");
     const ins = await c.query(
       "insert into event_members (event_id, user_id) values ($1, $2) on conflict do nothing",
@@ -201,7 +206,12 @@ export async function removeMember(hostId: UUID, eventId: UUID, memberId: UUID):
     if (ev.status !== "open") return fail("event_closed");
     if (!ev.before_cutoff) return fail("deadline_passed");
     const del = await c.query("delete from event_members where event_id = $1 and user_id = $2", [ev.id, memberId]);
-    return del.rowCount === 0 ? fail("not_found") : OK_VOID;
+    if (del.rowCount === 0) return fail("not_found");
+    await c.query(
+      "insert into event_removed_members (event_id, user_id) values ($1, $2) on conflict do nothing",
+      [ev.id, memberId],
+    );
+    return OK_VOID;
   });
 }
 

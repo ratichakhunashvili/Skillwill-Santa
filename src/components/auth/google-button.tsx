@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { safeNextPath } from "@/lib/next-path";
+import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
 import { authText } from "./messages";
 import { errorClass, secondaryButton } from "./styles";
 
@@ -15,6 +15,7 @@ export function GoogleButton({ next }: { next: string }) {
     setPending(true);
     setError(null);
     try {
+      rememberJoinIntent(next);
       const { error: err } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${safeNextPath(next)}`,
