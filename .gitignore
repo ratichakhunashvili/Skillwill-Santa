@@ -43,3 +43,6 @@ next-env.d.ts
 # local tool state
 .omc/
 .vercel
+
+.vercel
+.env*

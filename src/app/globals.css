@@ -25,3 +25,32 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
 }
+
+::selection {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+/* Keep long Georgian words, names and URLs from stretching the 375px layout. */
+body {
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Native date/time pickers: dark controls, white icon. */
+input[type="datetime-local"],
+input[type="date"] {
+  color-scheme: dark;
+}
+
+/* Subtle pixel-grid backdrop used by the hero and recipient card (the logo's square motif). */
+.pixel-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}

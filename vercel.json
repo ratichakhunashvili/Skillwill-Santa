@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "draw-due": {
+      "schedule": "*/15 * * * *",
+      "timezone": "UTC",
+      "path": "/api/internal/draw-due",
+      "requestMethod": "POST"
+    }
+  }
+}
