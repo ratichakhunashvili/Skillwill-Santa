@@ -37,7 +37,7 @@ export function DrawnView({
             </p>
             <div className="mt-2 flex min-w-0 items-center gap-3">
               <Avatar name={assignment.receiver.displayName} image={assignment.receiver.image} size={48} />
-              <h1 className="min-w-0 break-words text-2xl font-extrabold leading-tight sm:text-3xl">
+              <h1 data-testid="recipient-name" className="min-w-0 break-words text-2xl font-extrabold leading-tight sm:text-3xl">
                 {assignment.receiver.displayName}
               </h1>
             </div>
