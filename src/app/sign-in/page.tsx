@@ -7,9 +7,10 @@ import { getCurrentUser } from "@/server/auth/session";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { GoogleButton } from "@/components/auth/google-button";
 import { authText } from "@/components/auth/messages";
-import { cardClass, pageShell } from "@/components/auth/styles";
+import { cardClass, dividerClass, linkClass, pageShell, ruleClass } from "@/components/auth/styles";
+import { Parcel } from "@/components/ui/logo";
 
-export const metadata: Metadata = { title: "შესვლა · Skillwill საიდუმლო სანტა" };
+export const metadata: Metadata = { title: `${authText.signIn} · Skillwill Santa` };
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -25,24 +26,28 @@ async function SignInContent({ searchParams }: { searchParams: SearchParams }) {
   const next = safeNextPath(firstParam((await searchParams).next));
   if (await getCurrentUser()) redirect(next);
 
+  // The root layout already renders the page's single <main>.
   return (
-    <main className={pageShell}>
-      <h1 className="text-2xl font-bold">{authText.signIn}</h1>
+    <div className={pageShell}>
+      <div className="flex items-center gap-3">
+        <Parcel size={48} />
+        <h1 className="text-[2rem] font-bold leading-10 sm:text-display">{authText.signIn}</h1>
+      </div>
       <div className={`${cardClass} flex flex-col gap-4`}>
         <SignInForm next={next} />
-        <div className="flex items-center gap-3 text-sm text-muted">
-          <span className="h-px flex-1 bg-line" />
+        <div className={dividerClass}>
+          <span className={ruleClass} />
           {authText.or}
-          <span className="h-px flex-1 bg-line" />
+          <span className={ruleClass} />
         </div>
         <GoogleButton next={next} />
       </div>
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-base">
         {authText.noAccount}{" "}
-        <Link href={withNext("/sign-up", next)} className="font-semibold text-white underline decoration-brand underline-offset-4">
+        <Link href={withNext("/sign-up", next)} className={linkClass}>
           {authText.signUp}
         </Link>
       </p>
-    </main>
+    </div>
   );
 }

@@ -9,12 +9,18 @@ import { isEventMember } from "@/server/auth/invite";
 import { getEventPreview } from "@/server/events/service";
 import { JoinInvite } from "@/components/auth/join-invite";
 import { GoogleButton } from "@/components/auth/google-button";
-import { calendarDate, gel, tbilisiDateTime } from "@/components/auth/invite-format";
 import { joinErrorMessage } from "@/components/auth/messages";
-import { cardClass, pageShell, primaryButton, secondaryButton } from "@/components/auth/styles";
+import { pageShell, primaryButton, secondaryButton } from "@/components/auth/styles";
+import { FactRows } from "@/components/events/event-facts";
+import { eventPhase, StatusBadge } from "@/components/events/status";
+import { Card } from "@/components/ui/card";
+import { Parcel } from "@/components/ui/logo";
+import { TicketRule } from "@/components/ui/motifs";
+import { ka } from "@/i18n/ka";
+import { formatGel, formatTbilisiDate, formatTbilisiDateTime, nowMs } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "მოწვევა · Skillwill საიდუმლო სანტა",
+  title: "მოწვევა · Skillwill Santa",
   robots: { index: false },
 };
 
@@ -60,14 +66,14 @@ async function InviteContent({ params, searchParams }: { params: Params; searchP
     <Shell>
       <PreviewCard preview={preview} />
       {blocked ? (
-        <p role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-3 text-center text-sm">
-          {blocked}
-        </p>
+        <Card tone={blocked.full ? "gold" : "snow"} role="status" className="text-center">
+          <p className="text-base font-bold">{blocked.message}</p>
+        </Card>
       ) : user ? (
         <JoinInvite code={code} auto={auto} />
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-center text-sm text-muted">ღონისძიებაში გასაწევრიანებლად შედი ანგარიშში ან დარეგისტრირდი.</p>
+          <p className="text-center text-base text-muted">ღონისძიებაში გასაწევრიანებლად შედი ანგარიშში ან დარეგისტრირდი.</p>
           <Link href={withNext("/sign-up", invitePath)} className={primaryButton}>
             რეგისტრაცია და შეერთება
           </Link>
@@ -81,53 +87,59 @@ async function InviteContent({ params, searchParams }: { params: Params; searchP
   );
 }
 
-function blockReason(p: EventPreview): string | null {
-  if (p.status !== "open") return joinErrorMessage("event_closed");
-  if (new Date(p.drawAt).getTime() <= Date.now()) return joinErrorMessage("deadline_passed");
-  if (p.memberCount >= p.capacity) return joinErrorMessage("event_full");
+function blockReason(p: EventPreview): { message: string; full: boolean } | null {
+  if (p.status !== "open") return { message: joinErrorMessage("event_closed"), full: false };
+  if (new Date(p.drawAt).getTime() <= Date.now()) return { message: joinErrorMessage("deadline_passed"), full: false };
+  if (p.memberCount >= p.capacity) return { message: joinErrorMessage("event_full"), full: true };
   return null;
 }
 
+// The root layout already renders the page's single <main>.
 function Shell({ children }: { children: ReactNode }) {
-  return <main className={pageShell}>{children}</main>;
+  return <div className={pageShell}>{children}</div>;
 }
 
 function NotFound() {
   return (
-    <div className={`${cardClass} flex flex-col gap-3 text-center`}>
-      <h1 className="text-xl font-bold">მოწვევა ვერ მოიძებნა</h1>
-      <p className="text-sm text-muted">ბმული ან კოდი არასწორია. გადაამოწმე და სცადე თავიდან.</p>
-      <Link href="/join" className={secondaryButton}>
+    <Card className="flex flex-col items-center gap-3 text-center">
+      <Parcel size={56} />
+      <h1 className="text-name font-bold">მოწვევა ვერ მოიძებნა</h1>
+      <p className="text-base text-muted">ბმული ან კოდი არასწორია. გადაამოწმე და სცადე თავიდან.</p>
+      <Link href="/join" className={`${secondaryButton} mt-1`}>
         შეიყვანე კოდი ხელით
       </Link>
-    </div>
+    </Card>
   );
 }
 
+/** The invite as a draw ticket: event facts only, nothing secret. */
 function PreviewCard({ preview }: { preview: EventPreview }) {
-  const seatsLeft = Math.max(preview.capacity - preview.memberCount, 0);
+  const phase = eventPhase(preview.status, preview.drawAt, nowMs());
   return (
-    <div className={`${cardClass} flex flex-col gap-4`}>
-      <div>
-        <p className="text-sm text-muted">გეპატიჟებიან საიდუმლო სანტაზე</p>
-        <h1 className="mt-1 break-words text-2xl font-bold">{preview.name}</h1>
-        <p className="mt-1 text-sm text-muted">ორგანიზატორი: {preview.hostName}</p>
+    <Card ticket>
+      <div className="flex items-center gap-3">
+        <Parcel size={48} />
+        <div className="min-w-0">
+          <p className="text-meta text-muted">{ka.events.invitedBy}</p>
+          <h1 className="break-words text-name font-bold">{preview.name}</h1>
+        </div>
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Fact label="ბიუჯეტი" value={gel(preview.budgetGel)} />
-        <Fact label="საჩუქრების გაცვლა" value={calendarDate(preview.exchangeDate)} />
-        <Fact label="წილისყრა" value={tbilisiDateTime(preview.drawAt)} />
-        <Fact label="თავისუფალი ადგილები" value={`${seatsLeft} / ${preview.capacity}`} />
-      </dl>
-    </div>
-  );
-}
+      <p className="mt-2 text-meta text-muted">
+        {ka.events.host}: {preview.hostName}
+      </p>
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-surface-2 px-3 py-2">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 break-words font-semibold">{value}</dd>
-    </div>
+      <TicketRule />
+
+      <StatusBadge phase={phase} />
+      <FactRows
+        className="mt-4"
+        rows={[
+          { label: ka.events.drawTime, value: formatTbilisiDateTime(preview.drawAt) },
+          { label: ka.events.members, value: `${preview.memberCount} / ${preview.capacity}` },
+          { label: ka.events.budget, value: formatGel(preview.budgetGel) },
+          { label: ka.events.exchangeDate, value: formatTbilisiDate(preview.exchangeDate) },
+        ]}
+      />
+    </Card>
   );
 }

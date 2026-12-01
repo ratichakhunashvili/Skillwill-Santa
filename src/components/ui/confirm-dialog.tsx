@@ -42,12 +42,12 @@ export function ConfirmDialog({
         if (!pending) onCancel();
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-white"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border-2 border-plum bg-snow p-5 text-plum"
     >
-      <h2 id={titleId} className="text-lg font-bold">
+      <h2 id={titleId} className="text-xl font-bold leading-7">
         {title}
       </h2>
-      {text ? <p className="mt-2 text-muted">{text}</p> : null}
+      {text ? <p className="mt-2 text-base text-muted">{text}</p> : null}
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onCancel} disabled={pending}>
           {ka.common.cancel}

@@ -28,8 +28,8 @@ export function TopNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-              active ? "bg-surface-2 text-white" : "text-muted hover:text-white"
+            className={`inline-flex min-h-11 items-center rounded-lg px-3.5 text-base font-bold transition-colors ${
+              active ? "bg-gold text-plum" : "text-plum hover:bg-plum/10"
             }`}
           >
             {label}
@@ -46,7 +46,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label={ka.nav.main}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-plum bg-snow md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto grid max-w-xl grid-cols-4">
@@ -57,12 +57,11 @@ export function BottomTabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight ${
-                  active ? "text-white" : "text-muted"
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-[12px] leading-4 text-plum ${
+                  active ? "bg-gold font-bold" : "font-semibold"
                 }`}
               >
-                {active ? <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 bg-brand" /> : null}
-                <Icon size={22} strokeWidth={active ? 2.5 : 2} className={active ? "text-brand" : ""} aria-hidden="true" />
+                <Icon size={22} strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
                 <span className="max-w-full truncate">{label}</span>
               </Link>
             </li>
@@ -73,7 +72,7 @@ export function BottomTabBar() {
   );
 }
 
-/** "Sign in" shortcut for signed-out visitors; hidden on the auth pages themselves. */
+/** Sign-in shortcut for signed-out visitors; hidden on the auth pages themselves. */
 export function SignedOutLinks() {
   const pathname = usePathname();
   if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) return null;
@@ -81,13 +80,13 @@ export function SignedOutLinks() {
     <div className="flex items-center gap-2">
       <Link
         href="/sign-in"
-        className="rounded-lg border border-line px-3.5 py-2 text-sm font-semibold text-white hover:border-muted/60 sm:border-transparent sm:text-muted sm:hover:text-white"
+        className="inline-flex min-h-11 items-center rounded-lg border-2 border-plum bg-snow px-3 text-base font-bold text-plum hover:bg-gold"
       >
         {ka.nav.signIn}
       </Link>
       <Link
         href="/sign-up"
-        className="hidden rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-hover sm:inline-flex"
+        className="hidden min-h-11 items-center rounded-lg bg-berry px-4 text-base font-bold text-snow hover:bg-berry-hover sm:inline-flex"
       >
         {ka.nav.signUp}
       </Link>

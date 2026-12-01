@@ -24,8 +24,8 @@ async function ProfileContent() {
         <div className="mb-5 flex min-w-0 items-center gap-3">
           <Avatar name={user.name} image={user.image} size={56} />
           <div className="min-w-0">
-            <p className="break-words font-bold">{user.name}</p>
-            <p className="text-sm text-muted">
+            <p className="break-words text-base font-bold">{user.name}</p>
+            <p className="text-meta text-muted">
               <span className="sr-only">{ka.profile.email}: </span>
               <span className="break-all">{user.email}</span>
             </p>
@@ -34,7 +34,7 @@ async function ProfileContent() {
         <ProfileForm initialName={user.name} />
       </Card>
       <Card>
-        <h2 className="mb-3 text-lg font-bold">{ka.profile.signOutTitle}</h2>
+        <h2 className="mb-3 text-xl font-bold leading-7">{ka.profile.signOutTitle}</h2>
         <SignOutButton />
       </Card>
     </div>

@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { requireUser } from "@/server/auth/session";
 import { JoinCodeForm } from "@/components/auth/join-code-form";
 import { cardClass, pageShell } from "@/components/auth/styles";
+import { Parcel } from "@/components/ui/logo";
 
-export const metadata: Metadata = { title: "კოდით შეერთება · Skillwill საიდუმლო სანტა" };
+export const metadata: Metadata = { title: "კოდით შეერთება · Skillwill Santa" };
 
 export default function JoinPage() {
   return (
@@ -16,13 +17,17 @@ export default function JoinPage() {
 
 async function JoinContent() {
   await requireUser("/join");
+  // The root layout already renders the page's single <main>.
   return (
-    <main className={pageShell}>
-      <h1 className="text-2xl font-bold">კოდით შეერთება</h1>
-      <p className="text-sm text-muted">შეიყვანე 6-სიმბოლოიანი კოდი, რომელიც ღონისძიების ორგანიზატორმა გამოგიგზავნა.</p>
+    <div className={pageShell}>
+      <div className="flex items-center gap-3">
+        <Parcel size={48} />
+        <h1 className="text-[2rem] font-bold leading-10 sm:text-display">კოდით შეერთება</h1>
+      </div>
+      <p className="text-base text-muted">შეიყვანე 6-სიმბოლოიანი კოდი, რომელიც ღონისძიების ორგანიზატორმა გამოგიგზავნა.</p>
       <div className={cardClass}>
         <JoinCodeForm />
       </div>
-    </main>
+    </div>
   );
 }

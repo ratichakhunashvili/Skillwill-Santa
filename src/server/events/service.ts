@@ -312,6 +312,7 @@ export async function getEventForMember(userId: UUID, eventId: UUID): Promise<Ev
     status: e.status,
     isHost: e.host_id === me,
     recipient: await myRecipient(me, e.id, e.status),
+    hostId: e.host_id,
     hostName: e.host_name,
     joinCode: e.join_code,
     members,

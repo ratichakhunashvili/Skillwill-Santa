@@ -31,6 +31,12 @@ Next.js 16 (App Router, TypeScript, Tailwind 4) · `pg` Pool on Neon pooled URL 
 
 **Joining:** via `/j/{code}` link or by typing the 6-char code. One transaction locks the event row (`select … for update`), checks `status = 'open'`, **database clock** `now() < draw_at`, `member_count < capacity`; inserts `on conflict do nothing`. Re-opening an invite never takes a second seat. Two users racing for the last seat: exactly one wins; the other gets `event_full`. A join after `draw_at` is rejected (`deadline_passed` or `event_closed`) even if no draw has run yet.
 
+**QR invite (added 2026-12-01):** every event has its own QR code encoding `https://<site>/j/{joinCode}` — scanning it runs the normal invite flow. Plum-ink modules on white, the Skillwill Santa parcel (from the owner's master logo) on a white badge in the centre, error correction H (badge covers < 8% of the code). Served as SVG by `GET /events/{id}/qr` to members only (`?download=1` = attachment), never cached publicly. Shown in the invite box while the event is open, with a download button.
+
+**Removal is final:** a member the host removes cannot rejoin that event with its code (`event_removed_members`); a member who leaves voluntarily can.
+
+**Invite auto-join:** `/j/{code}?auto=1` auto-joins only when the same tab just completed our own sign-in/up/Google for that code (sessionStorage intent); a shared `?auto=1` link alone shows the join button.
+
 **Draw:** one function `runDraw(eventId, trigger)` used by all triggers:
 1. `manual` — host's "Draw now" button (any time while open).
 2. `scheduled` — Vercel Schedule runs `runDueDraws()`; processes every open event with `draw_at <= now()`.

@@ -5,14 +5,15 @@ import { useState, useTransition } from "react";
 import { drawNowAction, leaveEventAction, removeMemberAction } from "@/app/actions/events";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormError } from "@/components/ui/field";
 import { drawOutcomeMessage, errorMessage, ka } from "@/i18n/ka";
 
 function Message({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p role="alert" className="mt-3 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm">
-      {text}
-    </p>
+    <div className="mt-3">
+      <FormError>{text}</FormError>
+    </div>
   );
 }
 
@@ -41,7 +42,7 @@ export function DrawNowButton({ eventId, memberCount }: { eventId: string; membe
       <Button full onClick={() => setConfirming(true)} disabled={pending}>
         {ka.event.drawNow}
       </Button>
-      <p className="mt-1.5 text-sm text-muted">{ka.event.drawNowHint}</p>
+      <p className="mt-1.5 text-meta text-muted">{ka.event.drawNowHint}</p>
       <Message text={message} />
       <ConfirmDialog
         open={confirming}
@@ -120,11 +121,12 @@ export function RemoveMemberButton({ eventId, memberId, memberName }: { eventId:
       <Button variant="ghost" size="sm" onClick={() => setConfirming(true)} disabled={pending} aria-label={`${ka.event.removeMember}: ${memberName}`}>
         {ka.event.removeMember}
       </Button>
-      {message ? <span role="alert" className="text-xs text-brand">{message}</span> : null}
+      {message ? <span role="alert" className="text-meta font-bold text-berry">{message}</span> : null}
       <ConfirmDialog
         open={confirming}
         danger
         title={ka.event.removeMemberConfirm(memberName)}
+        text={ka.event.removeMemberText}
         confirmLabel={ka.event.removeMember}
         pending={pending}
         onConfirm={run}

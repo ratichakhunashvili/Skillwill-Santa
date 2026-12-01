@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, FormError } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import type { ActionResult, WishlistItem, WishlistItemInput } from "@/contracts";
 import { errorMessage, georgianFieldError, ka } from "@/i18n/ka";
@@ -123,11 +123,7 @@ export function ItemForm({
         />
       </Field>
 
-      {errors.form ? (
-        <p role="alert" className="rounded-lg border border-brand/60 bg-brand/10 px-3 py-2.5 text-sm font-medium">
-          {errors.form}
-        </p>
-      ) : null}
+      {errors.form ? <FormError>{errors.form}</FormError> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onCancel ? (

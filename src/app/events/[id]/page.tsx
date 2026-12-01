@@ -7,12 +7,15 @@ import { getEventForMember } from "@/server/events/service";
 import { DrawnView, CancelledView, OpenView } from "@/components/events/event-views";
 import { requireViewer } from "@/components/layout/viewer";
 import { ka } from "@/i18n/ka";
-import { isUuid } from "@/lib/format";
+import { isUuid, nowMs } from "@/lib/format";
 
 function BackLink() {
   return (
-    <Link href="/events" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-white">
-      <ArrowLeft size={16} aria-hidden="true" />
+    <Link
+      href="/events"
+      className="mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-3 text-base font-bold underline-offset-4 hover:underline"
+    >
+      <ArrowLeft size={18} aria-hidden="true" />
       {ka.event.backToEvents}
     </Link>
   );
@@ -30,9 +33,9 @@ function EventSkeleton() {
   return (
     <div role="status" className="animate-pulse space-y-4">
       <span className="sr-only">{ka.common.loading}</span>
-      <div className="h-5 w-32 rounded bg-surface" />
-      <div className="h-52 rounded-xl bg-surface" />
-      <div className="h-24 rounded-xl bg-surface" />
+      <div className="h-6 w-40 rounded bg-plum/10" />
+      <div className="h-56 rounded-2xl border-2 border-plum/20 bg-snow" />
+      <div className="h-24 rounded-2xl border-2 border-plum/20 bg-snow" />
     </div>
   );
 }
@@ -48,6 +51,7 @@ async function EventContent({ params }: { params: Promise<{ id: string }> }) {
 
   // The ONLY assignment read: the signed-in user's own recipient. Hosts get nothing extra.
   const assignment = event.status === "drawn" ? await getMyAssignment(user.id, id) : null;
+  const now = nowMs();
 
   return (
     <div>
@@ -57,7 +61,7 @@ async function EventContent({ params }: { params: Promise<{ id: string }> }) {
       ) : event.status === "cancelled_too_few" ? (
         <CancelledView event={event} />
       ) : (
-        <OpenView event={event} currentUserId={user.id} />
+        <OpenView event={event} currentUserId={user.id} now={now} />
       )}
     </div>
   );

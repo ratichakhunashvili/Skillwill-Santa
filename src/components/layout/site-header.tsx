@@ -1,7 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { LogoInline } from "@/components/ui/logo";
+import { CheckerStrip } from "@/components/ui/motifs";
 import { ka } from "@/i18n/ka";
 import { BottomTabBar, SignedOutLinks, TopNav } from "./nav-links";
 import { getViewer } from "./viewer";
@@ -14,7 +15,7 @@ async function HeaderSession() {
     <div className="flex items-center gap-2">
       <TopNav />
       <Link href="/profile" aria-label={ka.nav.profile} className="shrink-0 rounded-full">
-        <Avatar name={user.name} image={user.image} size={36} />
+        <Avatar name={user.name} image={user.image} size={40} />
       </Link>
     </div>
   );
@@ -27,24 +28,26 @@ async function SessionBottomNav() {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-ink/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4">
-        <Link href="/events" aria-label={ka.nav.logoLabel} className="flex shrink-0 items-center">
-          <Image
-            src="/brand/main-logo.png"
-            alt="Skillwill College"
-            width={3860}
-            height={851}
-            sizes="(min-width: 768px) 150px, 120px"
-            priority
-            className="h-8 w-auto"
-          />
-        </Link>
-        <Suspense fallback={null}>
-          <HeaderSession />
-        </Suspense>
-      </div>
-    </header>
+    <>
+      <a
+        href="#main"
+        className="sr-only rounded-lg bg-plum px-4 py-3 font-bold text-snow focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50"
+      >
+        {ka.nav.skipToContent}
+      </a>
+      <CheckerStrip />
+      <header className="sticky top-0 z-20 border-b-2 border-plum bg-paper">
+        <div className="mx-auto flex min-h-[4.5rem] w-full max-w-4xl items-center justify-between gap-2 px-4">
+          {/* The logo is a link, so it carries an accessible name. 160 px is the minimum width of the inline lockup. */}
+          <Link href="/events" aria-label={ka.nav.logoLabel} className="-ml-2.5 shrink-0 rounded-lg">
+            <LogoInline width={160} decorative />
+          </Link>
+          <Suspense fallback={null}>
+            <HeaderSession />
+          </Suspense>
+        </div>
+      </header>
+    </>
   );
 }
 

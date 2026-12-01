@@ -40,11 +40,11 @@ export function authErrorMessage(error: AuthErrorLike, mode: "sign-in" | "sign-u
 export function joinErrorMessage(code: string): string {
   switch (code) {
     case "event_full":
-      return "ღონისძიება შევსებულია: თავისუფალი ადგილი აღარ არის.";
+      return "ყველა ადგილი დაკავებულია.";
     case "event_closed":
-      return "ამ ღონისძიებაში შეერთება უკვე დახურულია.";
+      return "ღონისძიება დახურულია, ამიტომ შეერთება აღარ შეიძლება.";
     case "deadline_passed":
-      return "შეერთების ვადა გავიდა.";
+      return "წილისყრის დრო დადგა, ამიტომ შეერთება აღარ შეიძლება.";
     case "not_found":
       return "ღონისძიება ვერ მოიძებნა.";
     case "forbidden":

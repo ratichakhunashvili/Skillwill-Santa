@@ -54,7 +54,7 @@ export function ProfileForm({ initialName }: { initialName: string }) {
         />
       </Field>
       {saved ? (
-        <p role="status" className="text-sm font-semibold text-ok">
+        <p role="status" className="text-base font-bold">
           {ka.profile.saved}
         </p>
       ) : null}

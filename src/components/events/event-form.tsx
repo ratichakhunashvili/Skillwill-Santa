@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createEventAction, updateEventAction } from "@/app/actions/events";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, FormError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MAX_CAPACITY, MIN_PARTICIPANTS, type ErrorCode, type EventInput } from "@/contracts";
 import { errorMessage, georgianFieldError, ka } from "@/i18n/ka";
@@ -151,13 +151,9 @@ export function EventForm(props: EventFormProps) {
         />
       </Field>
 
-      <p className="text-sm text-muted">{ka.eventForm.timezoneNote}</p>
+      <p className="text-meta text-muted">{ka.eventForm.timezoneNote}</p>
 
-      {errors.form ? (
-        <p role="alert" className="rounded-lg border border-brand/60 bg-brand/10 px-3 py-2.5 text-sm font-medium">
-          {errors.form}
-        </p>
-      ) : null}
+      {errors.form ? <FormError>{errors.form}</FormError> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <ButtonLink

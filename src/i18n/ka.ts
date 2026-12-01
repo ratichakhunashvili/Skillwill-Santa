@@ -1,12 +1,12 @@
 import type { DrawOutcome, ErrorCode, EventStatus } from "@/contracts";
 import { MIN_PARTICIPANTS } from "@/contracts";
 
-/** Every user-facing string of the Skillwill Secret Santa interface (Georgian). */
+/** Every user-facing string of the Skillwill Santa interface (Georgian), following the brandbook copy. */
 export const ka = {
-  appName: "Skillwill · საიდუმლო სანტა",
-  appShort: "საიდუმლო სანტა",
+  appName: "Skillwill Santa",
+  appShort: "Skillwill Santa",
   metaDescription:
-    "Skillwill-ის საიდუმლო სანტა: შექმენი ღონისძიება, მოიწვიე კოლეგები, ჩაატარე წილისყრა და გაიგე, ვისთვის ყიდულობ საჩუქარს.",
+    "Skillwill Santa: შეავსე სურვილების სია და დაეხმარე სანტას საჩუქრის შერჩევაში. შექმენი ღონისძიება, მოიწვიე კოლეგები და გაიგე, ვისი სანტა ხარ.",
 
   nav: {
     events: "ღონისძიებები",
@@ -16,7 +16,13 @@ export const ka = {
     signIn: "შესვლა",
     signUp: "რეგისტრაცია",
     main: "მთავარი ნავიგაცია",
-    logoLabel: "Skillwill — ღონისძიებები",
+    logoLabel: "Skillwill Santa: ღონისძიებები",
+    skipToContent: "მთავარ შინაარსზე გადასვლა",
+  },
+
+  footer: {
+    credit: "შექმნილია Skillwill-ის საზოგადოებისთვის",
+    collegeAlt: "Skillwill College",
   },
 
   common: {
@@ -37,12 +43,11 @@ export const ka = {
   },
 
   home: {
-    kicker: "Skillwill-ის სადღესასწაულო თამაში",
-    title: "საიდუმლო სანტა",
-    lead: "შექმენი ღონისძიება, მოიწვიე კოლეგები და ერთი წილისყრით გაიგე, ვისთვის უნდა აარჩიო საჩუქარი. ყველა თავის სურვილების სიას აკეთებს, ამიტომ საჩუქრის არჩევა მარტივია.",
+    campaign: "ვისი სანტა ხარ?",
+    lead: "შეავსე სურვილების სია და დაეხმარე სანტას საჩუქრის შერჩევაში.",
     signUp: "რეგისტრაცია",
     signIn: "შესვლა",
-    joinByCode: "კოდით შესვლა",
+    joinByCode: "კოდით შეერთება",
     stepsTitle: "როგორ მუშაობს",
     steps: [
       { title: "შექმენი ან შეუერთდი", text: "მიიღე მოსაწვევი ბმული ან შეიყვანე 6-ნიშნა კოდი." },
@@ -51,11 +56,13 @@ export const ka = {
     ],
   },
 
+  /** Event-state labels. The colour of a badge is never the only signal: each state has this written label. */
   status: {
-    open: "რეგისტრაცია ღიაა",
-    drawn: "წილისყრა ჩატარდა",
+    open: "ველოდებით წილისყრას",
+    processing: "მიმდინარეობს წილისყრა",
+    drawn: "წილისყრა დასრულდა",
     cancelled_too_few: "გაუქმდა",
-  } satisfies Record<EventStatus, string>,
+  } satisfies Record<EventStatus | "processing", string>,
 
   events: {
     title: "ჩემი ღონისძიებები",
@@ -63,29 +70,31 @@ export const ka = {
     joinByCode: "კოდით შეერთება",
     emptyTitle: "ჯერ არცერთ ღონისძიებაში არ ხარ",
     emptyText: "შექმენი საკუთარი ან შეუერთდი მოსაწვევი ბმულით ან კოდით.",
-    budget: "ბიუჯეტი",
-    exchangeDate: "გაცვლის თარიღი",
+    // Metadata labels (brandbook)
     drawTime: "წილისყრა",
-    seats: "ადგილები",
+    members: "მონაწილეები",
+    budget: "ბიუჯეტი",
+    exchangeDate: "გაცვლის დღე",
     host: "ორგანიზატორი",
     hostBadge: "ორგანიზატორი",
-    youBuyFor: "შენ ყიდულობ",
-    youBuyGiftFor: "შენ საჩუქარს ყიდულობ",
+    recipientLabel: "შენი საჩუქრის მიმღები",
+    viewWishlist: "სურვილების ნახვა",
     membersCount: (n: number) => `${n} მონაწილე`,
+    invitedBy: "გეპატიჟებიან",
   },
 
   eventForm: {
     createTitle: "ახალი ღონისძიება",
     editTitle: "ღონისძიების რედაქტირება",
     name: "სახელი",
-    namePlaceholder: "მაგ. Skillwill-ის საახალწლო სანტა",
+    namePlaceholder: "მაგ. კამპუსის სანტა",
     budget: "ბიუჯეტი (₾)",
     budgetHint: "რამდენ ლარამდე უნდა დაუჯდეს საჩუქარი თითოეულს.",
     capacity: (min: number, max: number) => `მონაწილეთა რაოდენობა (${min}–${max})`,
     capacityHint: "ორგანიზატორიც ითვლება.",
     drawAt: "წილისყრის დრო (თბილისის დროით)",
     drawAtHint: "მითითებული დროის შემდეგ შეერთება აღარ შეიძლება; წილისყრა თავისით ჩატარდება.",
-    exchangeDate: "საჩუქრების გაცვლის თარიღი",
+    exchangeDate: "საჩუქრების გაცვლის დღე",
     exchangeDateHint: "წილისყრის დღეს ან მის შემდეგ.",
     timezoneNote: "ყველა დრო თბილისის დროით (UTC+4).",
     create: "ღონისძიების შექმნა",
@@ -95,18 +104,21 @@ export const ka = {
   },
 
   event: {
-    giftFor: "შენ საჩუქარს ყიდულობ",
+    giftFor: "შენი საჩუქრის მიმღები",
+    wishlistTitle: "სურვილების სია",
     recipientWishlist: (name: string) => `სურვილების სია: ${name}`,
-    emptyWishlist: "ჯერ არაფერი დაუმატებია",
-    emptyWishlistHint: "ბიუჯეტის ფარგლებში თავად აირჩიე რამე სასიამოვნო.",
-    openLink: "ბმულის გახსნა",
-    openText: "წილისყრის დროს აქ გამოჩნდება, ვისთვის უნდა იყიდო საჩუქარი.",
-    drawsAt: "წილისყრა ჩატარდება",
-    seatsTaken: "ადგილები",
+    emptyWishlist: "ჯერ სურვილები არ დაუმატებია.",
+    openText: "წილისყრის დროს აქ გამოჩნდება შენი საჩუქრის მიმღები.",
+    processingText: "წილისყრის დრო დადგა. შედეგი რამდენიმე წუთში გამოჩნდება; განაახლე გვერდი.",
+    drawsAt: "წილისყრა",
+    seatsTaken: "მონაწილეები",
     membersTitle: "მონაწილეები",
     inviteTitle: "მოიწვიე კოლეგები",
     joinLink: "მოსაწვევი ბმული",
     joinCode: "შეერთების კოდი",
+    qrAlt: "QR კოდი ღონისძიებაში შესაერთებლად",
+    qrCaption: "დაასკანერე QR კოდი და შეუერთდი ღონისძიებას",
+    qrDownload: "QR კოდის ჩამოტვირთვა",
     leave: "ღონისძიების დატოვება",
     leaveConfirm: "დარწმუნებული ხარ, რომ გინდა ღონისძიების დატოვება?",
     cancelledTitle: "ღონისძიება გაუქმდა",
@@ -120,28 +132,30 @@ export const ka = {
       `ახლა ${n} მონაწილეა. წილისყრის შემდეგ ახალი ადამიანები ვეღარ შეუერთდებიან და შედეგის შეცვლა შეუძლებელია.`,
     drawNowRun: "დიახ, ჩავატაროთ",
     editEvent: "პარამეტრების შეცვლა",
-    removeMember: "ამოშლა",
-    removeMemberConfirm: (name: string) => `${name} ამოვშალოთ ღონისძიებიდან?`,
+    removeMember: "გარიცხვა",
+    removeMemberConfirm: (name: string) => `${name} გავრიცხოთ ღონისძიებიდან?`,
+    removeMemberText: "გარიცხული მონაწილე ამ ღონისძიებაში თავიდან ვეღარ შეუერთდება.",
     youLabel: "შენ",
     hostLabel: "ორგანიზატორი",
     drawnAt: (when: string) => `წილისყრა ჩატარდა: ${when}`,
-    drawnNote: "შედეგი მხოლოდ შენ გინახავს. ორგანიზატორიც ვერ ხედავს, ვინ ვის უყიდის.",
+    drawnNote: "შედეგს მხოლოდ შენ ხედავ. ორგანიზატორიც ვერ ხედავს, ვინ ვის უყიდის.",
     drawnMembersTitle: "ყველა მონაწილე",
     noAssignment: "შენი მიმღები ახლა ვერ ჩაიტვირთა. სცადე გვერდის განახლება.",
     backToEvents: "ყველა ღონისძიება",
     newEventAgain: "ახალი ღონისძიების შექმნა",
     editClosed: "წილისყრა უკვე დასრულდა, ამიტომ პარამეტრების შეცვლა აღარ შეიძლება.",
+    parcelAlt: "",
   },
 
   wishlist: {
-    title: "ჩემი სურვილების სია",
-    publicBanner: "შენს სიას ხედავს ყველა დარეგისტრირებული მომხმარებელი",
-    empty: "სია ცარიელია",
-    emptyText: "დაამატე რამდენიმე საჩუქრის იდეა, რომ შენმა საიდუმლო სანტამ იცოდეს, რა გახარებს.",
-    addTitle: "ახალი ჩანაწერი",
-    editTitle: "ჩანაწერის რედაქტირება",
+    title: "სურვილების სია",
+    ownerNote: "შენი სურვილების ნახვა ყველა რეგისტრირებულ მომხმარებელს შეუძლია.",
+    emptyOwner: "ჯერ სურვილები არ დაგიმატებია.",
+    addAction: "დაამატე სურვილი",
+    addTitle: "ახალი სურვილი",
+    editTitle: "სურვილის რედაქტირება",
     name: "დასახელება",
-    namePlaceholder: "მაგ. ყავის ჭიქა",
+    namePlaceholder: "მაგ. მწვანე ჩაი",
     note: "შენიშვნა",
     notePlaceholder: "ზომა, ფერი, მოდელი…",
     url: "პროდუქტის ბმული",
@@ -150,22 +164,23 @@ export const ka = {
     add: "დამატება",
     moveUp: "ზემოთ აწევა",
     moveDown: "ქვემოთ დაწევა",
-    deleteConfirm: "ჩანაწერი წავშალოთ?",
-    itemsCount: (n: number) => `${n} ჩანაწერი`,
-    openLink: "ბმულის გახსნა",
+    deleteConfirm: "სურვილი წავშალოთ?",
+    itemsCount: (n: number) => `${n} სურვილი`,
+    productLink: "პროდუქტის ნახვა",
   },
 
   people: {
     title: "ხალხი",
     searchLabel: "მოძებნე სახელით",
-    searchPlaceholder: "სახელი ქართულად ან ლათინურად",
+    searchPlaceholder: "მოძებნე სახელით",
     search: "ძებნა",
     hint: "მოძებნე კოლეგა და ნახე მისი სურვილების სია.",
     noResults: "ვერავინ ვიპოვეთ",
     noResultsText: "სცადე სხვა მართლწერა, მაგ. ქართული ან ლათინური ასოებით.",
     resultsFor: (q: string) => `შედეგები: „${q}“`,
-    itemCount: (n: number) => `${n} ჩანაწერი`,
-    wishlistOf: (name: string) => `სურვილების სია: ${name}`,
+    itemCount: (n: number) => `${n} სურვილი`,
+    viewWishlist: "სურვილების ნახვა",
+    wishlistOf: "სურვილების სია",
     back: "ყველა ადამიანი",
   },
 
@@ -194,14 +209,14 @@ export const errorMessages: Record<ErrorCode, string> = {
   forbidden: "ამ მოქმედების უფლება არ გაქვს.",
   not_found: "ვერ მოიძებნა.",
   validation: "შეამოწმე შევსებული ველები.",
-  event_full: "ღონისძიება შევსებულია, თავისუფალი ადგილი აღარ არის.",
-  event_closed: "ღონისძიება დახურულია: წილისყრა უკვე დასრულდა.",
-  deadline_passed: "წილისყრის დრო დადგა, შეერთება აღარ შეიძლება.",
+  event_full: "ყველა ადგილი დაკავებულია.",
+  event_closed: "ღონისძიება დახურულია, ამიტომ ეს მოქმედება აღარ შეიძლება.",
+  deadline_passed: "წილისყრის დრო დადგა: ღონისძიების შეცვლა და მასში შეერთება აღარ შეიძლება.",
   too_few_participants: `წილისყრისთვის მინიმუმ ${MIN_PARTICIPANTS} მონაწილეა საჭირო.`,
   already_drawn: "წილისყრა უკვე ჩატარებულია.",
   capacity_below_members: "ტევადობა ვერ იქნება მონაწილეთა ახლანდელ რაოდენობაზე ნაკლები.",
   draw_time_in_past: "წილისყრის დრო მომავალში უნდა იყოს.",
-  exchange_before_draw: "გაცვლის თარიღი წილისყრის თარიღზე ადრე ვერ იქნება.",
+  exchange_before_draw: "გაცვლის დღე წილისყრის დღეზე ადრე ვერ იქნება.",
   unknown: "რაღაც არასწორად წავიდა. სცადე თავიდან.",
 };
 
@@ -214,7 +229,7 @@ export function errorMessage(code: ErrorCode): string {
 export function drawOutcomeMessage(o: DrawOutcome): string {
   switch (o.outcome) {
     case "drawn":
-      return "წილისყრა ჩატარდა! შენი მიმღები უკვე ხელმისაწვდომია.";
+      return "წილისყრა დასრულდა! შენი საჩუქრის მიმღები უკვე ხელმისაწვდომია.";
     case "already_drawn":
       return "წილისყრა უკვე ჩატარებულია.";
     case "cancelled_too_few":
@@ -232,7 +247,7 @@ export function drawOutcomeMessage(o: DrawOutcome): string {
   }
 }
 
-const GEORGIAN_LETTER = /[\u10A0-\u10FF\u1C90-\u1CBF]/;
+const GEORGIAN_LETTER = /[Ⴀ-ჿᲐ-Ჿ]/;
 
 /** Server-supplied field messages are shown only when they are Georgian; otherwise the generic validation text is used. */
 export function georgianFieldError(text: string | undefined): string | undefined {

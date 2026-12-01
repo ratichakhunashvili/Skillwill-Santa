@@ -7,11 +7,11 @@ import { addItemAction, deleteItemAction, moveItemAction, updateItemAction } fro
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
+import { FormError } from "@/components/ui/field";
 import type { ActionResult, WishlistItem, WishlistItemInput } from "@/contracts";
 import { errorMessage, ka } from "@/i18n/ka";
 import { ItemForm } from "./item-form";
-import { WishlistItemBody } from "./wishlist-view";
+import { WishlistPanel, WishlistItemBody } from "./wishlist-view";
 
 /** Owner's wishlist editor: add, edit, delete and reorder items. Order and content come from the server after each change. */
 export function WishlistEditor({ items }: { items: WishlistItem[] }) {
@@ -39,80 +39,91 @@ export function WishlistEditor({ items }: { items: WishlistItem[] }) {
 
   const add = async (input: WishlistItemInput) => run(() => addItemAction(input));
 
+  function focusAddForm() {
+    const field = document.getElementById("new-item-name");
+    field?.scrollIntoView({ block: "center" });
+    field?.focus();
+  }
+
   return (
     <div className="space-y-6">
       <Card>
-        <h2 className="mb-4 text-lg font-bold">{ka.wishlist.addTitle}</h2>
+        <h2 className="mb-4 text-xl font-bold leading-7">{ka.wishlist.addTitle}</h2>
         <ItemForm idPrefix="new-item" submitLabel={ka.wishlist.add} pending={pending} onSubmit={add} />
       </Card>
 
-      {message ? (
-        <p role="alert" className="rounded-lg border border-brand/60 bg-brand/10 px-3 py-2.5 text-sm font-medium">
-          {message}
-        </p>
-      ) : null}
+      {message ? <FormError>{message}</FormError> : null}
 
-      {items.length === 0 ? (
-        <EmptyState title={ka.wishlist.empty} text={ka.wishlist.emptyText} />
-      ) : (
-        <section aria-label={ka.wishlist.title}>
-          <p className="mb-2 text-sm text-muted">{ka.wishlist.itemsCount(items.length)}</p>
-          <ul className="space-y-2.5">
-            {items.map((item, index) => (
-              <li key={item.id} className="min-w-0 rounded-xl border border-line bg-surface p-3.5">
-                {editingId === item.id ? (
-                  <ItemForm
-                    idPrefix={`edit-${item.id}`}
-                    initial={item}
-                    submitLabel={ka.common.save}
-                    pending={pending}
-                    onSubmit={async (input) => {
-                      const res = await run(() => updateItemAction(item.id, input));
-                      if (res.ok) setEditingId(null);
-                      return res;
-                    }}
-                    onCancel={() => setEditingId(null)}
-                  />
-                ) : (
-                  <>
-                    <WishlistItemBody item={item} />
-                    <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-line pt-3">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={ka.wishlist.moveUp}
-                        title={ka.wishlist.moveUp}
-                        disabled={pending || index === 0}
-                        onClick={() => run(() => moveItemAction(item.id, "up"))}
-                      >
-                        <ArrowUp size={18} aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={ka.wishlist.moveDown}
-                        title={ka.wishlist.moveDown}
-                        disabled={pending || index === items.length - 1}
-                        onClick={() => run(() => moveItemAction(item.id, "down"))}
-                      >
-                        <ArrowDown size={18} aria-hidden="true" />
-                      </Button>
-                      <Button variant="secondary" size="sm" onClick={() => setEditingId(item.id)} disabled={pending}>
-                        <Pencil size={16} aria-hidden="true" />
-                        {ka.common.edit}
-                      </Button>
-                      <Button variant="danger" size="sm" onClick={() => setDeleting(item)} disabled={pending}>
-                        <Trash2 size={16} aria-hidden="true" />
-                        {ka.common.delete}
-                      </Button>
+      <WishlistPanel id="my-wishlist" title={ka.wishlist.title}>
+        {items.length === 0 ? (
+          <div className="py-4">
+            <p className="text-base">{ka.wishlist.emptyOwner}</p>
+            <div className="mt-3">
+              <Button onClick={focusAddForm}>{ka.wishlist.addAction}</Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="py-2 text-meta text-muted">{ka.wishlist.itemsCount(items.length)}</p>
+            <ul className="divide-y-2 divide-plum/25">
+              {items.map((item, index) => (
+                <li key={item.id} className="min-w-0 py-3">
+                  {editingId === item.id ? (
+                    <div className="rounded-xl bg-snow p-3">
+                      <ItemForm
+                        idPrefix={`edit-${item.id}`}
+                        initial={item}
+                        submitLabel={ka.common.save}
+                        pending={pending}
+                        onSubmit={async (input) => {
+                          const res = await run(() => updateItemAction(item.id, input));
+                          if (res.ok) setEditingId(null);
+                          return res;
+                        }}
+                        onCancel={() => setEditingId(null)}
+                      />
                     </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                  ) : (
+                    <>
+                      <WishlistItemBody item={item} />
+                      <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={ka.wishlist.moveUp}
+                          title={ka.wishlist.moveUp}
+                          disabled={pending || index === 0}
+                          onClick={() => run(() => moveItemAction(item.id, "up"))}
+                        >
+                          <ArrowUp size={20} aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={ka.wishlist.moveDown}
+                          title={ka.wishlist.moveDown}
+                          disabled={pending || index === items.length - 1}
+                          onClick={() => run(() => moveItemAction(item.id, "down"))}
+                        >
+                          <ArrowDown size={20} aria-hidden="true" />
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => setEditingId(item.id)} disabled={pending}>
+                          <Pencil size={16} aria-hidden="true" />
+                          {ka.common.edit}
+                        </Button>
+                        <Button variant="danger" size="sm" onClick={() => setDeleting(item)} disabled={pending}>
+                          <Trash2 size={16} aria-hidden="true" />
+                          {ka.common.delete}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </WishlistPanel>
 
       <ConfirmDialog
         open={deleting !== null}

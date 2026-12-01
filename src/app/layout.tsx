@@ -1,14 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Georgian } from "next/font/google";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteBottomNav, SiteHeader } from "@/components/layout/site-header";
 import { ka } from "@/i18n/ka";
 import "./globals.css";
-
-const georgian = Noto_Sans_Georgian({
-  subsets: ["georgian", "latin"],
-  variable: "--font-georgian",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: ka.appName,
@@ -16,16 +10,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
-  colorScheme: "dark",
+  themeColor: "#fff7e8",
+  colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
 };
 
+// The brandbook specifies a system stack (Segoe UI, Noto Sans Georgian, system sans): no font download.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ka" className={`${georgian.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-ink font-sans text-text">
+    <html lang="ka" className="h-full antialiased">
+      <body className="flex min-h-full flex-col bg-paper font-sans text-plum">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-5 md:pb-12 md:pt-8">{children}</main>
+        {/* The one <main> of the document: pages render a plain element inside it. */}
+        <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 md:py-8">
+          {children}
+        </main>
+        <SiteFooter />
         <SiteBottomNav />
       </body>
     </html>

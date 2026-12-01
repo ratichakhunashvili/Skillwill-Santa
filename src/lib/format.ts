@@ -39,6 +39,15 @@ const shortDateFormatter = new Intl.DateTimeFormat(LOCALE, {
   month: "short",
 });
 
+const shortDateTimeParts = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIMEZONE,
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 const partsFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIMEZONE,
   year: "numeric",
@@ -80,6 +89,15 @@ export function formatTbilisiDate(ymd: string): string {
 export function formatTbilisiShortDate(ymd: string): string {
   const d = ymdToUtcNoon(ymd);
   return d ? shortDateFormatter.format(d) : "";
+}
+
+/** ISO instant -> "18 დეკ. · 18:00" (compact, Asia/Tbilisi) for event cards. */
+export function formatTbilisiShortDateTime(iso: string | Date): string {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  if (Number.isNaN(d.getTime())) return "";
+  const p: Record<string, string> = {};
+  for (const part of shortDateTimeParts.formatToParts(d)) p[part.type] = part.value;
+  return `${p.day} ${p.month}. · ${p.hour}:${p.minute}`;
 }
 
 /** ISO instant -> "YYYY-MM-DDTHH:mm" Tbilisi wall-clock value for <input type="datetime-local">. */
@@ -125,4 +143,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Route params go straight into uuid columns; anything else is a 404, never a database error. */
 export function isUuid(value: string): boolean {
   return UUID_RE.test(value);
+}
+
+/** Server clock in ms. Call it from server components after the session has been read (request time). */
+export function nowMs(): number {
+  return Date.now();
 }

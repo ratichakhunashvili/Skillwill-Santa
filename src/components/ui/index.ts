@@ -1,9 +1,10 @@
 export { Button, ButtonLink, buttonClasses } from "./button";
 export { Card } from "./card";
 export { Input, Textarea } from "./input";
-export { Field } from "./field";
+export { Field, FormError } from "./field";
 export { Badge } from "./badge";
 export { EmptyState } from "./empty-state";
-export { PixelDivider, PixelMark, PixelSnow } from "./pixel";
+export { CheckerStrip, TicketRule } from "./motifs";
+export { LogoInline, LogoStacked, Parcel } from "./logo";
 export { Avatar } from "./avatar";
 export { PageHeading } from "./page-heading";

@@ -69,7 +69,7 @@ export function SignUpForm({ next }: { next: string }) {
           minLength={MIN_PASSWORD_LENGTH}
           className={inputClass}
         />
-        <p className="mt-1 text-xs text-muted">{authText.passwordHint}</p>
+        <p className="mt-1.5 text-meta text-muted">{authText.passwordHint}</p>
       </div>
       {error ? (
         <p role="alert" className={errorClass}>

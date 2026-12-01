@@ -65,9 +65,14 @@ async function createEvent(host: User, name: string, capacity: number): Promise<
   return { id, code: join_code };
 }
 
-/** Signed-in user opens the invite with auto=1 and lands in the event. */
+// Wording from the Skillwill Santa brandbook (old wording kept as a fallback).
+const EMPTY_OTHER_WISHLIST = /ჯერ (სურვილები არ დაუმატებია|არაფერი დაუმატებია)/;
+const JOIN_BUTTON = /^შეუერთდი/;
+
+/** Signed-in user opens a shared invite link and taps join (no silent auto-join without a sign-in round trip). */
 async function joinViaInvite(u: User, code: string, eventId: string) {
   await u.page.goto(`/j/${code}?auto=1`);
+  await u.page.getByRole("button", { name: JOIN_BUTTON }).click();
   await u.page.waitForURL(new RegExp(`/events/${eventId}$`));
 }
 
@@ -108,6 +113,29 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
     ev1 = await createEvent(host, `საახალწლო ${RUN}`, 10);
     expect(await memberCount(ev1.id)).toBe(1);
 
+    // The event has its own QR invite: an SVG for members that encodes this event's /j/{code} link.
+    const qr = await host.page.request.get(`/events/${ev1.id}/qr`);
+    expect(qr.status()).toBe(200);
+    expect(qr.headers()["content-type"]).toContain("image/svg+xml");
+    await host.page.addScriptTag({ path: "node_modules/jsqr/dist/jsQR.js" });
+    const decoded = await host.page.evaluate(async (svg) => {
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = c.height = 240;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 240, 240);
+      const data = ctx.getImageData(0, 0, 240, 240);
+      const jsQR = (window as unknown as { jsQR: (d: Uint8ClampedArray, w: number, h: number) => { data: string } | null }).jsQR;
+      return jsQR(data.data, 240, 240)?.data ?? null;
+    }, await qr.text());
+    expect(decoded).toBe(new URL(`/j/${ev1.code}`, host.page.url()).toString());
+    expect(await qr.text()).toContain("#DE2937"); // Skillwill Santa parcel in the centre
+    // Not for signed-out visitors (redirected to sign-in) ...
+    const anon = await b.page.request.get(`/events/${ev1.id}/qr`, { maxRedirects: 0 });
+    expect(anon.status()).not.toBe(200);
+
     // B opens the invite signed out, registers, and lands back in the same event (joined).
     await b.page.goto(`/j/${ev1.code}`);
     await expect(b.page.getByText(`საახალწლო ${RUN}`)).toBeVisible();
@@ -123,12 +151,13 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
 
     // B adds a gift idea with a product link.
     await b.page.goto("/wishlist");
-    await expect(b.page.getByText("შენს სიას ხედავს ყველა დარეგისტრირებული მომხმარებელი")).toBeVisible();
+    await expect(b.page.getByText("შენი სურვილების ნახვა ყველა რეგისტრირებულ მომხმარებელს შეუძლია.")).toBeVisible();
     await b.page.locator("#new-item-name").fill("სათამაშო მატარებელი");
     await b.page.locator("#new-item-url").fill("https://example.com/train");
     await b.page.locator("#new-item-price").fill("45");
     await b.page.getByRole("button", { name: "დამატება" }).click();
     await expect(b.page.getByText("სათამაშო მატარებელი")).toBeVisible();
+    await b.page.screenshot({ path: "test-results/screens/2-wishlist-owner.png", fullPage: true });
 
     // C already has an account: registers elsewhere, signs out, then returns via the invite + sign-in.
     await c.page.goto("/sign-up");
@@ -140,14 +169,19 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
     await fillSignIn(c);
     await c.page.waitForURL(new RegExp(`/events/${ev1.id}$`));
     expect(await memberCount(ev1.id)).toBe(3);
+    await c.page.goto(`/events/${ev1.id}`); await c.page.screenshot({ path: "test-results/screens/1-event-open.png", fullPage: true });
 
     // Before the draw the event shows budget, exchange date and draw time.
     await c.page.goto(`/events/${ev1.id}`);
     await expect(c.page.getByText("50 ₾").first()).toBeVisible();
-    await expect(c.page.getByText("წილისყრა ჩატარდება").first()).toBeVisible();
+    await expect(c.page.getByText("ველოდებით წილისყრას").first()).toBeVisible();
+    await expect(c.page.getByText("გაცვლის დღე").first()).toBeVisible();
+    // The QR invite is on the open event page.
+    await expect(c.page.locator(`img[src="/events/${ev1.id}/qr"]`)).toBeVisible();
 
     // Host draws now; each member sees exactly the recipient stored for them.
     await drawNow(host, ev1.id);
+    await host.page.screenshot({ path: "test-results/screens/3-event-drawn.png", fullPage: true });
     for (const u of [host, b, c]) {
       await u.page.goto(`/events/${ev1.id}`);
       const shown = (await u.page.getByTestId("recipient-name").innerText()).trim();
@@ -157,13 +191,13 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
       const box = await u.page.getByTestId("recipient-name").boundingBox();
       expect(box!.y + box!.height).toBeLessThan(812);
       if (shown === b.name) {
-        await expect(u.page.getByRole("link", { name: /სათამაშო მატარებელი|ბმულის გახსნა/ }).first()).toHaveAttribute(
+        await expect(u.page.getByRole("link", { name: /სათამაშო მატარებელი|პროდუქტის ნახვა/ }).first()).toHaveAttribute(
           "href",
           "https://example.com/train",
         );
       } else {
         // Empty wishlist: the name is still shown.
-        await expect(u.page.getByText("ჯერ არაფერი დაუმატებია")).toBeVisible();
+        await expect(u.page.getByText(EMPTY_OTHER_WISHLIST)).toBeVisible();
       }
     }
   });
@@ -189,6 +223,8 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
     // There is no route that takes a giver id. An event the host is not a member of shows the
     // not-found screen (streamed pages keep HTTP 200) and no recipient.
     const other = await createEvent(b, `სხვისი ${RUN}`, 5);
+    // ... and not for signed-in non-members.
+    expect((await host.page.request.get(`/events/${other.id}/qr`)).status()).toBe(404);
     for (const path of [`/events/${other.id}`, `/events/00000000-0000-4000-8000-000000000000`]) {
       await host.page.goto(path);
       await expect(host.page.getByText("გვერდი ვერ მოიძებნა")).toBeVisible();
@@ -222,8 +258,8 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
     await e.page.waitForURL(/\/events$/);
     await Promise.all([c.page.goto(`/j/${ev3.code}`), e.page.goto(`/j/${ev3.code}`)]);
     await Promise.all([
-      c.page.getByRole("button", { name: "შეუერთდი" }).click(),
-      e.page.getByRole("button", { name: "შეუერთდი" }).click(),
+      c.page.getByRole("button", { name: JOIN_BUTTON }).click(),
+      e.page.getByRole("button", { name: JOIN_BUTTON }).click(),
     ]);
     await expect
       .poll(async () => {
@@ -233,7 +269,7 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
       .toBe(1);
     expect(await memberCount(ev3.id)).toBe(3);
     const loser = c.page.url().includes(`/events/${ev3.id}`) ? e : c;
-    await expect(loser.page.getByText(/შევსებულია/)).toBeVisible();
+    await expect(loser.page.getByText(/დაკავებულია|შევსებულია/)).toBeVisible();
   });
 
   test("a late join before the delayed worker runs is rejected", async ({ browser }) => {
@@ -245,15 +281,15 @@ test.describe.serial("Skillwill Secret Santa acceptance", () => {
     const f = await newUser(browser, "Fikria");
     // Signed out: the invite says joining is over and offers no sign-up-and-join path.
     await f.page.goto(`/j/${ev4.code}`);
-    await expect(f.page.getByText("შეერთების ვადა გავიდა.")).toBeVisible();
+    await expect(f.page.getByText(/შეერთება აღარ შეიძლება|ვადა გავიდა/).first()).toBeVisible();
     await expect(f.page.locator('a[href^="/sign-up?next="]')).toHaveCount(0);
     // Signed in, even with auto-join requested: still rejected, no seat taken.
     await f.page.goto("/sign-up");
     await fillSignUp(f);
     await f.page.waitForURL(/\/events$/);
     await f.page.goto(`/j/${ev4.code}?auto=1`);
-    await expect(f.page.getByText("შეერთების ვადა გავიდა.")).toBeVisible();
-    await expect(f.page.getByRole("button", { name: "შეუერთდი" })).toHaveCount(0);
+    await expect(f.page.getByText(/შეერთება აღარ შეიძლება|ვადა გავიდა/).first()).toBeVisible();
+    await expect(f.page.getByRole("button", { name: JOIN_BUTTON })).toHaveCount(0);
     expect(await memberCount(ev4.id)).toBe(3);
     // The next member page load performs the overdue draw (lazy trigger).
     await b.page.goto(`/events/${ev4.id}`);

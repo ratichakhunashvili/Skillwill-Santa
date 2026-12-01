@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getViewer } from "@/components/layout/viewer";
 import { ButtonLink } from "@/components/ui/button";
-import { PixelMark, PixelSnow } from "@/components/ui/pixel";
+import { Card } from "@/components/ui/card";
+import { LogoStacked } from "@/components/ui/logo";
+import { CheckerStrip } from "@/components/ui/motifs";
 import { ka } from "@/i18n/ka";
 
 export default function Home() {
@@ -23,21 +25,25 @@ async function HomeGate() {
 function Hero() {
   return (
     <div className="space-y-8">
-      <section className="pixel-grid relative overflow-hidden rounded-2xl border border-line bg-surface px-5 pb-7 pt-10">
-        <PixelSnow />
-        <div className="relative">
-          <PixelMark size={44} />
-          <p className="mt-5 text-sm font-semibold text-brand">{ka.home.kicker}</p>
-          <h1 className="mt-1 break-words text-4xl font-extrabold leading-tight sm:text-5xl">{ka.home.title}</h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">{ka.home.lead}</p>
-          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
+      <section className="overflow-hidden rounded-2xl border-2 border-plum bg-blush">
+        <CheckerStrip />
+        <div className="px-4 pb-6 pt-6 sm:px-8 sm:pb-8">
+          {/* The cover ticket: cream, slightly tilted, with a hard plum shadow. */}
+          <div className="mx-auto flex max-w-md -rotate-1 justify-center rounded-2xl border-2 border-plum bg-paper shadow-[6px_6px_0_0_var(--color-plum)]">
+            <LogoStacked width={264} />
+          </div>
+
+          <h1 className="mt-8 break-words text-[2rem] font-bold leading-10 sm:text-display">{ka.home.campaign}</h1>
+          <p className="mt-3 max-w-xl text-base text-plum">{ka.home.lead}</p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <ButtonLink href="/sign-up" full className="sm:w-auto">
               {ka.home.signUp}
             </ButtonLink>
             <ButtonLink href="/sign-in" variant="secondary" full className="sm:w-auto">
               {ka.home.signIn}
             </ButtonLink>
-            <ButtonLink href="/join" variant="ghost" full className="sm:w-auto">
+            <ButtonLink href="/join" variant="secondary" full className="sm:w-auto">
               {ka.home.joinByCode}
             </ButtonLink>
           </div>
@@ -45,15 +51,22 @@ function Hero() {
       </section>
 
       <section aria-labelledby="how">
-        <h2 id="how" className="mb-4 text-xl font-bold">
+        <h2 id="how" className="mb-4 text-name font-bold">
           {ka.home.stepsTitle}
         </h2>
         <ol className="grid gap-3 sm:grid-cols-3">
           {ka.home.steps.map((step, i) => (
-            <li key={step.title} className="rounded-xl border border-line bg-surface p-4">
-              <span className="flex size-8 items-center justify-center bg-brand text-sm font-extrabold">{i + 1}</span>
-              <h3 className="mt-3 font-bold">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted">{step.text}</p>
+            <li key={step.title}>
+              <Card className="h-full">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 items-center justify-center rounded-full border-2 border-plum bg-gold text-base font-bold"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="mt-3 text-base font-bold">{step.title}</h3>
+                <p className="mt-1 text-base text-muted">{step.text}</p>
+              </Card>
             </li>
           ))}
         </ol>

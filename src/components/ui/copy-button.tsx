@@ -39,7 +39,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
 
   return (
     <Button variant="secondary" size="sm" onClick={copy} aria-label={label}>
-      {copied ? <Check size={16} aria-hidden="true" className="text-ok" /> : <Copy size={16} aria-hidden="true" />}
+      {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
       <span aria-live="polite">{copied ? ka.common.copied : ka.common.copy}</span>
     </Button>
   );

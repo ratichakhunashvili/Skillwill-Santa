@@ -1,24 +1,51 @@
-import { ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
+import { Card } from "@/components/ui/card";
+import { Parcel } from "@/components/ui/logo";
 import type { WishlistItem } from "@/contracts";
-import { isSafeHttpUrl, formatGel, linkHost } from "@/lib/format";
 import { ka } from "@/i18n/ka";
+import { buttonClasses } from "@/components/ui/button";
+import { formatGel, isSafeHttpUrl, linkHost } from "@/lib/format";
+
+/** Blush wishlist panel: title, a small parcel, a rule, then the content. */
+export function WishlistPanel({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card tone="blush" aria-labelledby={id} role="region">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-plum pb-3">
+        <h2 id={id} className="min-w-0 break-words text-xl font-bold leading-7">
+          {title}
+        </h2>
+        <Parcel size={32} />
+      </div>
+      <div className="pt-1">{children}</div>
+    </Card>
+  );
+}
 
 /** Opens in a new tab; never leaks the referrer or passes SEO weight. Only http(s) links are rendered. */
 export function ProductLink({ url }: { url: string }) {
   if (!isSafeHttpUrl(url)) return null;
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-line bg-ink px-3 py-2 text-sm font-semibold text-white hover:border-brand"
-    >
-      <ExternalLink size={16} aria-hidden="true" className="shrink-0 text-brand" />
-      <span className="truncate" dir="ltr">
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className={buttonClasses("secondary", "sm")}
+      >
+        {ka.wishlist.productLink} <span aria-hidden="true">↗</span>
+      </a>
+      <span className="min-w-0 max-w-full truncate text-meta text-muted" dir="ltr">
         {linkHost(url)}
       </span>
-      <span className="sr-only">{ka.wishlist.openLink}</span>
-    </a>
+    </div>
   );
 }
 
@@ -26,26 +53,29 @@ export function WishlistItemBody({ item }: { item: WishlistItem }) {
   return (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 break-words font-semibold">{item.name}</p>
+        <p className="min-w-0 break-words text-base font-bold">{item.name}</p>
         {item.priceGel !== null && item.priceGel !== undefined ? (
-          <span className="shrink-0 whitespace-nowrap font-bold text-white">{formatGel(item.priceGel)}</span>
+          <span className="shrink-0 whitespace-nowrap font-bold">{formatGel(item.priceGel)}</span>
         ) : null}
       </div>
-      {item.note ? <p className="mt-1 whitespace-pre-line break-words text-sm text-muted">{item.note}</p> : null}
+      {item.note ? <p className="mt-0.5 whitespace-pre-line break-words text-meta text-muted">{item.note}</p> : null}
       {item.url ? <ProductLink url={item.url} /> : null}
     </>
   );
 }
 
-/** Read-only wishlist, used for the recipient and for /people/[userId]. */
+/**
+ * Read-only wishlist, used for the recipient and for /people/[userId]. Someone else's empty list shows the
+ * third-person empty state alone, with no action.
+ */
 export function WishlistView({ items, emptyText }: { items: WishlistItem[]; emptyText: string }) {
   if (items.length === 0) {
-    return <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-muted">{emptyText}</p>;
+    return <p className="py-4 text-base text-muted">{emptyText}</p>;
   }
   return (
-    <ul className="space-y-2.5">
+    <ul className="divide-y-2 divide-plum/25">
       {items.map((item) => (
-        <li key={item.id} className="min-w-0 rounded-lg border border-line bg-surface-2 p-3.5">
+        <li key={item.id} className="min-w-0 py-3">
           <WishlistItemBody item={item} />
         </li>
       ))}

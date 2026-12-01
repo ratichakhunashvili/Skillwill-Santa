@@ -1,11 +1,17 @@
-// Plain Tailwind class strings with the brand tokens (the lead restyles these pages with the shared UI kit later).
+// Brandbook classes for the auth and invite pages (same look as the shared UI kit in components/ui).
 export const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-3 py-3 text-base text-white placeholder:text-muted focus:border-brand focus:outline-none";
-export const labelClass = "mb-1 block text-sm text-muted";
+  "block w-full min-h-12 rounded-lg border-2 border-plum bg-snow px-3.5 py-2.5 text-base text-plum placeholder:text-muted";
+export const labelClass = "mb-1.5 block text-base font-bold";
 export const primaryButton =
-  "inline-flex w-full items-center justify-center rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60";
+  "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-berry px-5 py-3 text-center text-base font-bold text-snow transition-colors hover:bg-berry-hover disabled:cursor-not-allowed disabled:opacity-60";
 export const secondaryButton =
-  "inline-flex w-full items-center justify-center rounded-lg border border-line bg-surface-2 px-4 py-3 text-base font-semibold text-white transition-colors hover:border-brand disabled:opacity-60";
-export const cardClass = "rounded-2xl border border-line bg-surface p-5";
-export const errorClass = "rounded-lg border border-brand/60 bg-brand/10 px-3 py-2 text-sm text-white";
-export const pageShell = "mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-8";
+  "inline-flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-plum bg-snow px-5 py-3 text-center text-base font-bold text-plum transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-60";
+export const cardClass = "rounded-2xl border-2 border-plum bg-snow p-4 sm:p-5";
+// Written error next to the affected control: berry text on snow, bold, never colour alone.
+export const errorClass =
+  "rounded-lg border-2 border-berry bg-snow px-3 py-2.5 text-base font-bold text-berry";
+// The layout already supplies the 16 px page padding and the single <main>.
+export const pageShell = "mx-auto flex w-full max-w-md flex-col gap-5";
+export const linkClass = "font-bold underline decoration-2 underline-offset-4 hover:bg-gold";
+export const dividerClass = "flex items-center gap-3 text-meta text-muted";
+export const ruleClass = "h-0.5 flex-1 bg-plum/25";

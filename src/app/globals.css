@@ -1,56 +1,155 @@
 @import "tailwindcss";
 
-/* Skillwill brand tokens (verified from skillwill.edu.ge: black/white + #D52B1E red).
-   Shared by every worker: use these utility names (bg-ink, bg-surface, text-muted, bg-brand, border-line ...).
-   Worker 3 owns this file and may add tokens, but must not rename these. */
+/* Skillwill Santa seasonal web kit (brandbook v1.0).
+   Ribbon red is for the parcel and large display accents only; buttons use Action berry with white text.
+   Every event-state colour is always paired with a written label. */
 @theme {
-  --color-ink: #0b0b0c;        /* page background */
-  --color-surface: #161618;    /* cards */
-  --color-surface-2: #1f1f22;  /* inputs, nested cards */
-  --color-line: #2a2a2e;       /* borders */
-  --color-text: #ffffff;
-  --color-muted: #a1a1aa;
-  --color-brand: #d52b1e;      /* Skillwill red */
-  --color-brand-hover: #b8241a;
-  --color-ok: #3fb27f;
-  --font-sans: var(--font-georgian), "Noto Sans Georgian", system-ui, sans-serif;
+  --color-paper: #fff7e8; /* Gift wrap: default canvas */
+  --color-plum: #251b27; /* Plum ink: text, outlines, dark fields */
+  --color-ribbon: #de2937; /* Ribbon red: parcel and large display accents */
+  --color-gold: #ffd35c; /* Raffle gold: waiting state and highlights */
+  --color-blush: #ffd6da; /* Blush: recipient and wishlist panels */
+  --color-berry: #ad1830; /* Action berry: primary buttons, white text */
+  --color-berry-hover: #8c1226;
+  --color-muted: #655564; /* Muted plum: supporting text and borders */
+  --color-snow: #ffffff; /* Snow: cards and button lettering */
+
+  /* System stack, no font download: the parcel and logo ship as paths. */
+  --font-sans: "Segoe UI", "Noto Sans Georgian", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* Brandbook type scale (size / line height). Body and buttons are Tailwind's text-base (16/24). */
+  --text-display: 2.5rem; /* page heading, bold 40/52 */
+  --text-display--line-height: 3.25rem;
+  --text-name: 1.75rem; /* recipient name, bold 28/38 */
+  --text-name--line-height: 2.375rem;
+  --text-meta: 0.875rem; /* metadata 14/21 */
+  --text-meta--line-height: 1.3125rem;
 }
 
-html {
-  color-scheme: dark;
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-paper);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-plum);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    overflow-wrap: break-word;
+  }
+
+  /* Form controls use the same Georgian-first stack. */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  /* Visible two-tone focus ring: a gold gap and a plum ring read on wrap, blush, white and berry. */
+  :focus-visible {
+    outline: 3px solid var(--color-plum);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-gold);
+  }
+
+  /* On the ink footer the ring flips so it stays visible. */
+  .on-ink :focus-visible {
+    outline-color: var(--color-gold);
+    box-shadow: 0 0 0 2px var(--color-plum);
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-plum);
+  }
+
+  input[type="datetime-local"],
+  input[type="date"] {
+    color-scheme: light;
+  }
+
+  dialog::backdrop {
+    background: rgb(37 27 39 / 0.6);
+  }
 }
 
-body {
-  background: var(--color-ink);
-  color: var(--color-text);
-  font-family: var(--font-sans);
+/* Checkerboard border strip (8px squares), the campaign cover motif. */
+.checker {
+  height: 8px;
+  background: repeating-conic-gradient(var(--color-plum) 0% 25%, var(--color-paper) 0% 50%) 0 0 / 16px 16px;
 }
 
-::selection {
-  background: var(--color-brand);
-  color: #fff;
+/* Draw ticket: padding variable shared by the card and the perforated rule so the rule runs edge to edge. */
+.ticket {
+  --pad: 1rem;
+  position: relative;
+  overflow: hidden;
+  padding: var(--pad);
 }
 
-/* Keep long Georgian words, names and URLs from stretching the 375px layout. */
-body {
-  overflow-wrap: break-word;
-  -webkit-text-size-adjust: 100%;
+@media (min-width: 640px) {
+  .ticket {
+    --pad: 1.25rem;
+  }
 }
 
-/* Native date/time pickers: dark controls, white icon. */
-input[type="datetime-local"],
-input[type="date"] {
-  color-scheme: dark;
+/* Perforated rule: dashed line with a notch at each end, separating shared event facts from the private result. */
+.ticket-rule {
+  position: relative;
+  height: 0;
+  margin: 1rem calc(var(--pad) * -1);
+  border-top: 2px dashed var(--color-plum);
 }
 
-/* Subtle pixel-grid backdrop used by the hero and recipient card (the logo's square motif). */
-.pixel-grid {
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  background-size: 16px 16px;
+.ticket-rule::before,
+.ticket-rule::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 2px solid var(--color-plum);
+  background: var(--color-paper);
 }
 
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.7);
+.ticket-rule::before {
+  left: -8px;
+}
+
+.ticket-rule::after {
+  right: -8px;
+}
+
+/* Optional 180 ms parcel tilt when the recipient is revealed. Reduced motion shows the final frame. */
+@keyframes parcel-tilt {
+  0% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .parcel-tilt {
+    animation: parcel-tilt 180ms ease-out 1 both;
+    transform-origin: 50% 100%;
+  }
+}
+
+.tilt-sticker {
+  transform: rotate(-3deg);
 }

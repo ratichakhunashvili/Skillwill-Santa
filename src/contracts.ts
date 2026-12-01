@@ -103,6 +103,7 @@ export interface EventPreview {
 }
 
 export interface EventDetail extends EventSummary {
+  hostId: UUID; // the organiser is visible to members anyway; used for the exact host badge
   hostName: string;
   joinCode: string; // visible to members; the share link is /j/{joinCode}
   members: PersonRef[]; // names only, never who-drew-whom

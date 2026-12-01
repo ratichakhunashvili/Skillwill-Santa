@@ -24,7 +24,7 @@ export function SignOutButton({ className }: { className?: string }) {
       disabled={pending}
       className={
         className ??
-        "inline-flex items-center justify-center rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-white hover:border-brand disabled:opacity-60"
+        "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-plum bg-snow px-5 py-3 text-base font-bold text-plum hover:bg-gold disabled:opacity-60"
       }
     >
       {authText.signOut}

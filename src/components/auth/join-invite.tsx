@@ -33,6 +33,9 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
     setPending(false);
   }
 
+  // Syncs once with sessionStorage after mount (it cannot be read during the server render), so this
+  // effect intentionally sets state: it either starts the join or reveals the join button.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!auto || started.current) return;
     started.current = true;
@@ -45,6 +48,7 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
     <div className="flex flex-col gap-3">
@@ -54,12 +58,12 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
         </p>
       ) : null}
       {auto && pending ? (
-        <p className="text-center text-sm text-muted" aria-live="polite">
+        <p className="text-center text-base text-muted" aria-live="polite">
           უერთდები ღონისძიებას...
         </p>
       ) : (
         <button type="button" onClick={join} disabled={pending} className={primaryButton}>
-          {error ? "სცადე თავიდან" : "შეუერთდი"}
+          {error ? "სცადე თავიდან" : "შეუერთდი ღონისძიებას"}
         </button>
       )}
     </div>
