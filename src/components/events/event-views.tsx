@@ -13,11 +13,12 @@ import { ka } from "@/i18n/ka";
 import { formatGel, formatTbilisiDate, formatTbilisiDateTime } from "@/lib/format";
 import { FactRows, type FactRow } from "./event-facts";
 import { GiftReadyPanel } from "./gift-actions";
+import { PickupNoteEditor } from "./pickup-note-editor";
 import { eventPhase, StatusBadge } from "./status";
 
 /** Pickup note row, shown to members once the organiser has filled it in. */
 function pickupRows(event: EventDetail): FactRow[] {
-  return event.pickupNote ? [{ label: ka.events.pickupNote, value: event.pickupNote }] : [];
+  return event.pickupNote ? [{ label: ka.events.pickupNote, value: event.pickupNote, wide: true }] : [];
 }
 
 /** Celebratory banner for the recipient. Rendered only when the gift is approved, and never names the Santa. */
@@ -107,9 +108,12 @@ export function DrawnView({
               ]}
             />
             {isAdmin ? (
-              <ButtonLink href="/admin" variant="secondary" size="sm">
-                {ka.event.adminLink}
-              </ButtonLink>
+              <>
+                <PickupNoteEditor eventId={event.id} initialNote={event.pickupNote} />
+                <ButtonLink href="/admin" variant="secondary" size="sm">
+                  {ka.event.adminLink}
+                </ButtonLink>
+              </>
             ) : null}
           </div>
         )}

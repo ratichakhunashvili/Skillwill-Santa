@@ -8,6 +8,7 @@ import {
   leaveEvent,
   removeMember,
   updateEvent,
+  updatePickupNote,
 } from "@/server/events/service";
 import { runDraw } from "@/server/draw/run-draw";
 import type { ActionResult, DrawOutcome, EventInput, JoinResult, UUID } from "@/contracts";
@@ -51,6 +52,16 @@ export async function updateEventAction(eventId: UUID, input: EventInput): Promi
   if (!user) return UNAUTHENTICATED;
   return guarded("update", async () => {
     const res = await updateEvent(user.id, eventId, input);
+    if (res.ok) refreshEvent(eventId);
+    return res;
+  });
+}
+
+export async function updatePickupNoteAction(eventId: UUID, note: string | null): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) return UNAUTHENTICATED;
+  return guarded("updatePickupNote", async () => {
+    const res = await updatePickupNote(user.id, eventId, note);
     if (res.ok) refreshEvent(eventId);
     return res;
   });

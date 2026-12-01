@@ -57,7 +57,7 @@ export function parseItemInput(input: unknown): { ok: true; data: Clean } | { ok
   if (raw.priceGel != null && raw.priceGel !== "") {
     const p = raw.priceGel;
     if (typeof p !== "number" || !Number.isFinite(p) || p < 0 || p >= 1e8) {
-      errors.priceGel = "ფასი უარყოფითი ვერ იქნება";
+      errors.priceGel = "მიუთითე სწორი ფასი";
     } else {
       priceGel = Math.round(p * 100) / 100;
     }

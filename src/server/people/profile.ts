@@ -67,7 +67,7 @@ export async function rerollAlias(userId: UUID): Promise<ActionResult<{ alias: s
 export async function updateRealName(userId: UUID, name: string): Promise<ActionResult> {
   const clean = typeof name === "string" ? name.normalize("NFC").replace(/\s+/g, " ").trim() : "";
   if (clean.length < 1 || Array.from(clean).length > 80) {
-    return { ok: false, error: "validation", fieldErrors: { name: "სახელი 1-დან 80 სიმბოლომდე უნდა იყოს" } };
+    return { ok: false, error: "validation", fieldErrors: { name: "სახელი 1-დან 80 სიმბოლომდე უნდა შედგებოდეს" } };
   }
   if (!isUuid(userId)) return NOT_FOUND;
   const { rowCount } = await pool.query(

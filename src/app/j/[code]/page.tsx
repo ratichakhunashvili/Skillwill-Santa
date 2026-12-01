@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { JOIN_CODE_ALPHABET, JOIN_CODE_LENGTH, type EventPreview } from "@/contracts";
 import { firstParam, withNext } from "@/lib/next-path";
@@ -43,6 +44,8 @@ function normalizeCode(raw: string): string | null {
 }
 
 async function InviteContent({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  // Live seat count and cutoff: always render at request time.
+  await connection();
   const [{ code: rawCode }, query] = await Promise.all([params, searchParams]);
   let code: string | null;
   try {

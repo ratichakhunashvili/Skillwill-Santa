@@ -36,7 +36,7 @@ describe("generated identity", () => {
     expect(adjectiveOf("ტესტი something")).toBeNull();
   });
 
-  it("there are 400 base combinations, all distinct", () => {
+  it("every adjective × icon combination is distinct", () => {
     const bases = allBases().map((b) => b.base);
     expect(bases).toHaveLength(ALIAS_ADJECTIVES.length * AVATARS.length);
     expect(new Set(bases).size).toBe(bases.length);
@@ -87,8 +87,8 @@ describe("setAvatar", () => {
     const [a, b] = [await newUser(), await newUser()];
     // Give both the same adjective (and different icons) so the switch lands on the same base.
     const adjective = ALIAS_ADJECTIVES[0];
-    await pool.query("update profiles set alias = $2 where user_id = $1", [a.id, `${adjective} ${a.id}`]);
-    await pool.query("update profiles set alias = $2 where user_id = $1", [b.id, `${adjective} ${b.id}`]);
+    await pool.query("update profiles set alias = $2, avatar = 'tree' where user_id = $1", [a.id, `${adjective} ${a.id}`]);
+    await pool.query("update profiles set alias = $2, avatar = 'tree' where user_id = $1", [b.id, `${adjective} ${b.id}`]);
     const [ra, rb] = await Promise.all([setAvatar(a.id, "star"), setAvatar(b.id, "star")]);
     expect(ra.ok && rb.ok).toBe(true);
     if (!ra.ok || !rb.ok) return;

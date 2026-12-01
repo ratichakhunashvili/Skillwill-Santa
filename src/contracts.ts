@@ -43,6 +43,9 @@ export const ALIAS_ADJECTIVES = [
   "იდუმალი", "ფარული", "ცბიერი", "მხიარული", "ჭკვიანი", "თბილი", "ხალისიანი", "მოციმციმე",
   "ნიღბიანი", "ცნობისმოყვარე", "უჩინარი", "ჯადოსნური", "მომღიმარი", "თოვლიანი", "ლაღი", "კეთილი",
   "გულუხვი", "ოქროსფერი", "ფიფქიანი", "მეოცნებე",
+  "ბედნიერი", "ცელქი", "ნაზი", "მამაცი", "ბრწყინვალე", "ფუმფულა", "ცქრიალა", "მშვიდი",
+  "ზღაპრული", "ტკბილი", "მზიანი", "წყნარი", "გაბედული", "მოსიყვარულე", "ყინულოვანი", "ვარსკვლავიანი",
+  "მოხერხებული", "დიდებული", "ნათელი", "სიტყვაძუნწი",
 ] as const;
 
 // ---------- Error codes (Georgian messages live in src/i18n/ka.ts) ----------
@@ -183,6 +186,7 @@ export interface AdminGiftRow {
   readyAt: string | null;
   approvedAt: string | null;
   emailStatus: EmailStatus;
+  emailError: string | null; // provider/transport error of the last failed send (admin-only)
 }
 
 export type JoinResult = { eventId: UUID; alreadyMember: boolean };
@@ -214,6 +218,7 @@ export type DrawOutcome =
 //   listWishlist(ownerId): Promise<WishlistItem[]>   // INTERNAL: callers must already have authorised the viewer
 // events — src/server/events/service.ts (create/update/draw/remove: admins only)
 //   createEvent(adminId, input) · updateEvent(adminId, eventId, input)
+//   updatePickupNote(adminId, eventId, note: string | null): Promise<ActionResult>   // any status, ≤ 300 chars
 //   getEventPreview(joinCode) · getEventForViewer(userId, eventId): Promise<EventDetail | null>  // member or admin; lazy draw first
 //   listMyEvents(userId): Promise<EventSummary[]>   // admins: every event; others: events they joined
 //   joinEvent(userId, joinCode) · leaveEvent(userId, eventId) · removeMember(adminId, eventId, memberId)

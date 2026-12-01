@@ -120,13 +120,14 @@ export async function listGiftRows(adminId: UUID, eventId?: UUID): Promise<Admin
     ready_at: Date | null;
     approved_at: Date | null;
     email_status: string | null;
+    email_error: string | null;
   }>(
     `select a.event_id, e.name as event_name,
             a.giver_id, gp.alias as giver_alias, gp.avatar as giver_avatar,
             gp.display_name as giver_name, gp.email as giver_email,
             a.receiver_id, rp.alias as receiver_alias, rp.avatar as receiver_avatar,
             rp.display_name as receiver_name, rp.email as receiver_email,
-            g.status, g.ready_at, g.approved_at, o.status as email_status
+            g.status, g.ready_at, g.approved_at, o.status as email_status, o.last_error as email_error
        from assignments a
        join events e on e.id = a.event_id
        join profiles gp on gp.user_id = a.giver_id
@@ -158,6 +159,7 @@ export async function listGiftRows(adminId: UUID, eventId?: UUID): Promise<Admin
     readyAt: r.ready_at ? r.ready_at.toISOString() : null,
     approvedAt: r.approved_at ? r.approved_at.toISOString() : null,
     emailStatus: toEmailStatus(r.email_status),
+    emailError: r.email_error,
   }));
 }
 
@@ -170,7 +172,7 @@ function eventUrl(eventId: string): string | null {
 }
 
 /** Renders the recipient's "gift is ready" email and queues it (idempotent per gift) inside `c`'s transaction. */
-async function queueGiftReadyEmail(c: PoolClient, eventId: string, giverId: string): Promise<string> {
+async function renderGiftReady(c: PoolClient, eventId: string, giverId: string) {
   const { rows } = await c.query<{ event_name: string; pickup_note: string | null; name: string; email: string | null }>(
     `select e.name as event_name, e.pickup_note, rp.display_name as name, rp.email
        from assignments a
@@ -186,7 +188,12 @@ async function queueGiftReadyEmail(c: PoolClient, eventId: string, giverId: stri
     pickupNote: r.pickup_note,
     eventUrl: eventUrl(eventId),
   });
-  return enqueueEmail(c, { kind: "gift_ready", eventId, giverId, to: r.email, ...mail });
+  return { to: r.email, ...mail };
+}
+
+async function queueGiftReadyEmail(c: PoolClient, eventId: string, giverId: string): Promise<string> {
+  const mail = await renderGiftReady(c, eventId, giverId);
+  return enqueueEmail(c, { kind: "gift_ready", eventId, giverId, ...mail });
 }
 
 type ApproveStep = Fail | { ok: true; outboxId: string; newlyApproved: boolean };
@@ -258,8 +265,15 @@ export async function retryGiftEmail(
       return fail(status || (await hasAssignment(c, ev, giver)) ? "gift_not_ready" : "not_found");
     }
     const outboxId = await queueGiftReadyEmail(c, ev, giver);
-    // The message is kept as queued (same idempotency key). Only a missing address is filled in from the profile,
-    // since no request can have reached the provider without one.
+    // An email that never reached a provider (no provider configured) is re-rendered, so a pickup note the admin
+    // added after approving is included. Anything that may have reached the provider keeps its content (same
+    // idempotency key). Only a missing address is filled in from the profile.
+    const fresh = await renderGiftReady(c, ev, giver);
+    await c.query(
+      `update email_outbox set subject = $2, text = $3, html = $4, updated_at = now()
+        where id = $1 and status = 'skipped_no_provider'`,
+      [outboxId, fresh.subject, fresh.text, fresh.html],
+    );
     await c.query(
       `update email_outbox o
           set to_email = p.email, updated_at = now()

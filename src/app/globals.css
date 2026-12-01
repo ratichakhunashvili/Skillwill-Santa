@@ -202,8 +202,14 @@
 }
 
 @keyframes snow-fall {
-  to {
-    transform: translate3d(var(--drift, 0px), var(--t), 0);
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift, 0px), calc(var(--t) / 2), 0);
+  }
+  100% {
+    transform: translate3d(0, var(--t), 0);
   }
 }
 

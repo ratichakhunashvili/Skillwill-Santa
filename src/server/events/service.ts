@@ -6,6 +6,7 @@ import { getMyRecipient } from "@/server/draw/assignment";
 import { isAdmin } from "@/server/auth/admin";
 import {
   FIELD_MESSAGES,
+  MAX_PICKUP_NOTE_LENGTH,
   generateJoinCode,
   isUuid,
   normalizeJoinCode,
@@ -136,6 +137,22 @@ export async function createEvent(
 }
 
 /** Settings change while the event is open and before the cutoff. A missing pickupNote keeps the stored note. */
+/**
+ * Admin-only: change where approved gifts are collected, in any event state (it is often only known on exchange day).
+ * Emails already sent are not changed; held ones are re-rendered on retry.
+ */
+export async function updatePickupNote(adminId: UUID, eventId: UUID, note: string | null): Promise<ActionResult> {
+  if (!isUuid(adminId)) return fail("unauthenticated");
+  if (!isUuid(eventId)) return fail("not_found");
+  const clean = typeof note === "string" ? note.trim() : "";
+  if ([...clean].length > MAX_PICKUP_NOTE_LENGTH) return fail("validation", { pickupNote: FIELD_MESSAGES.pickupNote });
+  return withTx(async (c) => {
+    if (!(await isAdmin(adminId, c))) return fail("forbidden");
+    const r = await c.query("update events set pickup_note = $2, updated_at = now() where id = $1", [eventId, clean || null]);
+    return r.rowCount === 0 ? fail("not_found") : OK_VOID;
+  });
+}
+
 export async function updateEvent(adminId: UUID, eventId: UUID, input: EventInput): Promise<ActionResult> {
   if (!isUuid(adminId)) return fail("unauthenticated");
   if (!(await isAdmin(adminId))) return fail("forbidden");
@@ -312,7 +329,7 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
        from event_members m
        join profiles p on p.user_id = m.user_id
       where m.event_id = $1
-      order by m.joined_at, p.alias`,
+      order by p.alias`, // never join order: position could be matched to who scanned the QR when
     [eventId],
   );
   const member = mem.rows.some((m) => m.user_id === me);

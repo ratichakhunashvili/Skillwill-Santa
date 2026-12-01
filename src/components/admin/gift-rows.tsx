@@ -40,6 +40,7 @@ function PersonCell({ label, person }: { label: string; person: AdminPersonRef }
         <div className="min-w-0">
           <p className="break-words font-bold">{person.realName}</p>
           <p className="break-words text-meta text-muted">{person.alias}</p>
+          <p className="text-meta text-muted [overflow-wrap:anywhere]">{person.email || ka.admin.noEmail}</p>
         </div>
       </div>
     </div>
@@ -88,12 +89,19 @@ export function GiftRows({ rows }: { rows: AdminGiftRow[] }) {
             <div className="min-w-0 space-y-2">
               <p className="mb-1 text-meta font-bold text-muted md:hidden">{ka.admin.email}</p>
               {row.status === "approved" || row.emailStatus !== "none" ? (
-                <p
-                  data-testid={`admin-email-${row.giver.userId}`}
-                  className={`text-meta ${row.emailStatus === "failed" ? "font-bold text-berry" : "text-muted"}`}
-                >
-                  {ka.admin.emailStatus[row.emailStatus]}
-                </p>
+                <>
+                  <p
+                    data-testid={`admin-email-${row.giver.userId}`}
+                    className={`text-meta ${row.emailStatus === "failed" ? "font-bold text-berry" : "text-muted"}`}
+                  >
+                    {ka.admin.emailStatus[row.emailStatus]}
+                  </p>
+                  {row.emailStatus === "failed" && row.emailError ? (
+                    <p className="text-meta text-muted [overflow-wrap:anywhere]">
+                      {ka.admin.emailErrorLabel}: {row.emailError}
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <p className="text-meta text-muted">–</p>
               )}

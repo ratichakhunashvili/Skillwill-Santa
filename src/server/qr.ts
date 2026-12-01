@@ -36,7 +36,7 @@ export function buildInviteQrSvg(url: string): string {
   const pad = badge * 0.12;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img">`,
-    `<title>Skillwill Santa — QR კოდი ღონისძიებაში შესაერთებლად</title>`,
+    `<title>Skillwill Santa — ღონისძიების მოსაწვევი QR კოდი</title>`,
     `<rect width="${total}" height="${total}" fill="${SNOW}"/>`,
     `<path fill="${INK}" d="${d}"/>`,
     `<rect x="${bx}" y="${bx}" width="${badge}" height="${badge}" rx="${badge * 0.18}" fill="${SNOW}" stroke="${INK}" stroke-width="0.35" shape-rendering="geometricPrecision"/>`,

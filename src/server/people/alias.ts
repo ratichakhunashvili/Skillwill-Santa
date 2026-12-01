@@ -49,7 +49,7 @@ function bases(adjectives: readonly string[], avatars: readonly AvatarSlug[]): B
   return out;
 }
 
-/** All 400 combinations: used for a new profile. */
+/** All adjective × icon combinations (800): used for a new profile. */
 export function allBases(): Base[] {
   return bases(ALIAS_ADJECTIVES, AVATARS.map((a) => a.slug));
 }

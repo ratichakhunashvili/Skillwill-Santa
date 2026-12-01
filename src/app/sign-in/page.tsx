@@ -31,7 +31,7 @@ async function SignInContent({ searchParams }: { searchParams: SearchParams }) {
     <div className={pageShell}>
       <div className="flex items-center gap-3">
         <Parcel size={48} />
-        <h1 className="text-[2rem] font-bold leading-10 sm:text-display">{authText.signIn}</h1>
+        <h1 className="min-w-0 break-words text-[2rem] font-bold leading-10 sm:text-display">{authText.signIn}</h1>
       </div>
       <div className={`${cardClass} flex flex-col gap-4`}>
         <SignInForm next={next} />

@@ -59,7 +59,7 @@ export function JoinInvite({ code, auto }: { code: string; auto: boolean }) {
       ) : null}
       {auto && pending ? (
         <p className="text-center text-base text-muted" aria-live="polite">
-          უერთდები ღონისძიებას...
+          უერთდები ღონისძიებას…
         </p>
       ) : (
         <button type="button" onClick={join} disabled={pending} className={primaryButton}>
