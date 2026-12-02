@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { MAX_CAPACITY } from "@/contracts";
 import { createTestAdmin, createTestUser, createTestUsers } from "../helpers/fixtures";
 import {
   DAY,
@@ -87,7 +88,7 @@ describe("createEvent", () => {
 
   it.each([
     ["capacity 2", { capacity: 2 }, "capacity"],
-    ["capacity 1001", { capacity: 1001 }, "capacity"],
+    ["capacity above the maximum", { capacity: MAX_CAPACITY + 1 }, "capacity"],
     ["capacity 3.5", { capacity: 3.5 }, "capacity"],
     ["budget 0", { budgetGel: 0 }, "budgetGel"],
     ["budget negative", { budgetGel: -5 }, "budgetGel"],

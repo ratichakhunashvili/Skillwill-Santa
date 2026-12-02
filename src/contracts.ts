@@ -5,7 +5,7 @@ export type UUID = string;
 
 // ---------- Fixed rules ----------
 export const MIN_PARTICIPANTS = 3;
-export const MAX_CAPACITY = 1000;
+export const MAX_CAPACITY = 5000;
 export const TIMEZONE = "Asia/Tbilisi"; // UTC+4, no DST
 export const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 export const JOIN_CODE_LENGTH = 6;

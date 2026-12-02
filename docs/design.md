@@ -27,7 +27,7 @@ Next.js 16 (App Router, TypeScript, Tailwind 4) · `pg` Pool on Neon pooled URL 
 
 **Search:** any signed-in user finds any profile by name, Georgian or Latin (transliteration both ways: "nuca" ↔ "ნუცა"). Results show name, avatar and item count; opening one shows the wishlist. Never emails, never event membership, never assignments.
 
-**Events:** any signed-in user can create many. Fields: name, budget (GEL > 0), capacity (3–1000, host counts), exchange date (≥ draw date), draw date+time in Asia/Tbilisi (must be in the future). Host is auto-joined. Members see name, budget, exchange date, draw time, member names, join code/link. Before the draw the host can edit settings (capacity ≥ current members) and remove members; members can leave (host cannot).
+**Events:** any signed-in user can create many. Fields: name, budget (GEL > 0), capacity (3–5000; the admin host is not auto-joined), exchange date (≥ draw date), draw date+time in Asia/Tbilisi (must be in the future). Host is auto-joined. Members see name, budget, exchange date, draw time, member names, join code/link. Before the draw the host can edit settings (capacity ≥ current members) and remove members; members can leave (host cannot).
 
 **Joining:** via `/j/{code}` link or by typing the 6-char code. One transaction locks the event row (`select … for update`), checks `status = 'open'`, **database clock** `now() < draw_at`, `member_count < capacity`; inserts `on conflict do nothing`. Re-opening an invite never takes a second seat. Two users racing for the last seat: exactly one wins; the other gets `event_full`. A join after `draw_at` is rejected (`deadline_passed` or `event_closed`) even if no draw has run yet.
 
