@@ -220,7 +220,7 @@ export type DrawOutcome =
 //   createEvent(adminId, input) · updateEvent(adminId, eventId, input)
 //   updatePickupNote(adminId, eventId, note: string | null): Promise<ActionResult>   // any status, ≤ 300 chars
 //   getEventPreview(joinCode) · getEventForViewer(userId, eventId): Promise<EventDetail | null>  // member or admin; lazy draw first
-//   listMyEvents(userId): Promise<EventSummary[]>   // admins: every event; others: events they joined
+//   listMyEvents(userId, opts?: { isAdmin?: boolean }): Promise<EventSummary[]>   // admins: every event; others: events they joined
 //   joinEvent(userId, joinCode) · leaveEvent(userId, eventId) · removeMember(adminId, eventId, memberId)
 // draw — src/server/draw/run-draw.ts: runDraw(eventId, trigger, actorUserId?) · runDueDraws()
 // assignments — src/server/draw/assignment.ts (the ONLY module that reads assignments)

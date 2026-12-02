@@ -3,7 +3,7 @@ import type { PoolClient } from "pg";
 import { pool, withTx } from "@/server/db";
 import { runDraw } from "@/server/draw/run-draw";
 import { forgetNextDue } from "@/server/draw/next-due";
-import { getMyRecipient } from "@/server/draw/assignment";
+import { getMyRecipient, getMyRecipients } from "@/server/draw/assignment";
 import { isAdmin } from "@/server/auth/admin";
 import {
   FIELD_MESSAGES,
@@ -322,38 +322,39 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
   if (!isUuid(userId) || !isUuid(eventId)) return null;
   const me = userId.toLowerCase();
 
-  const pre = await pool.query<{ status: EventStatus; due: boolean; is_member: boolean; is_admin: boolean }>(
-    `select e.status, e.draw_at <= now() as due,
-            exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $2) as is_member,
-            exists (select 1 from admins a where a.user_id = $2) as is_admin
-       from events e
-      where e.id = $1`,
-    [eventId, me],
-  );
-  const p = pre.rows[0];
-  if (!p || (!p.is_member && !p.is_admin)) return null;
-  if (p.status === "open" && p.due) await lazyDraw(eventId);
+  // One query for the event, the viewer's membership and the admin flag.
+  const readEvent = () =>
+    pool.query(
+      `select e.id, e.name, e.budget_gel, e.capacity, e.exchange_date, e.draw_at, e.status, e.drawn_at,
+              e.join_code, e.host_id, e.pickup_note, e.draw_at <= now() as due,
+              exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $2) as is_member,
+              exists (select 1 from admins a where a.user_id = $2) as is_admin
+         from events e
+        where e.id = $1`,
+      [eventId, me],
+    );
+  let e = (await readEvent()).rows[0];
+  if (!e || (!e.is_member && !e.is_admin)) return null;
+  if (e.status === "open" && e.due) {
+    await lazyDraw(eventId);
+    e = (await readEvent()).rows[0]; // the status may have changed
+    if (!e || (!e.is_member && !e.is_admin)) return null;
+  }
 
-  const { rows } = await pool.query(
-    `select e.id, e.name, e.budget_gel, e.capacity, e.exchange_date, e.draw_at, e.status, e.drawn_at,
-            e.join_code, e.host_id, e.pickup_note
-       from events e
-      where e.id = $1`,
-    [eventId],
-  );
-  const e = rows[0];
-  if (!e) return null;
-
-  const mem = await pool.query<{ user_id: string; alias: string; avatar: PersonRef["avatar"] }>(
-    `select m.user_id, p.alias, p.avatar
-       from event_members m
-       join profiles p on p.user_id = m.user_id
-      where m.event_id = $1
-      order by p.alias`, // never join order: position could be matched to who scanned the QR when
-    [eventId],
-  );
+  // Independent reads run together: the member list and (for a drawn event) the viewer's own recipient.
+  const [mem, recipient] = await Promise.all([
+    pool.query<{ user_id: string; alias: string; avatar: PersonRef["avatar"] }>(
+      `select m.user_id, p.alias, p.avatar
+         from event_members m
+         join profiles p on p.user_id = m.user_id
+        where m.event_id = $1
+        order by p.alias`, // never join order: position could be matched to who scanned the QR when
+      [eventId],
+    ),
+    e.is_member && e.status === "drawn" ? getMyRecipient(me, e.id) : Promise.resolve(null),
+  ]);
   const member = mem.rows.some((m) => m.user_id === me);
-  if (!member && !p.is_admin) return null; // removed meanwhile
+  if (!member && !e.is_admin) return null; // removed meanwhile
 
   const members: PersonRef[] = mem.rows.map((m) => ({ userId: m.user_id, alias: m.alias, avatar: m.avatar }));
 
@@ -368,7 +369,7 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
     status: e.status,
     isHost: e.host_id === me,
     isMember: member,
-    recipient: member && e.status === "drawn" ? await getMyRecipient(me, e.id) : null,
+    recipient: member && e.status === "drawn" ? recipient : null,
     joinCode: e.join_code,
     pickupNote: e.pickup_note,
     members,
@@ -379,10 +380,11 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
 const LAZY_DRAW_LIMIT = 50;
 
 /** Admins: every event. Everyone else: the events they joined. Runs due draws first. */
-export async function listMyEvents(userId: UUID): Promise<EventSummary[]> {
+export async function listMyEvents(userId: UUID, opts: { isAdmin?: boolean } = {}): Promise<EventSummary[]> {
   if (!isUuid(userId)) return [];
   const me = userId.toLowerCase();
-  const admin = await isAdmin(me);
+  // The session already knows whether the viewer is an admin; ask the database only when the caller does not.
+  const admin = opts.isAdmin ?? (await isAdmin(me));
   const visible = admin ? "true" : "exists (select 1 from event_members v where v.event_id = e.id and v.user_id = $1)";
 
   const due = await pool.query<{ id: string }>(
@@ -405,22 +407,25 @@ export async function listMyEvents(userId: UUID): Promise<EventSummary[]> {
     [me],
   );
 
-  return Promise.all(
-    rows.map(
-      async (r): Promise<EventSummary> => ({
-        id: r.id,
-        name: r.name,
-        budgetGel: r.budget_gel,
-        capacity: r.capacity,
-        memberCount: r.member_count,
-        exchangeDate: r.exchange_date,
-        drawAt: toIso(r.draw_at),
-        status: r.status,
-        isHost: r.is_host,
-        isMember: r.is_member,
-        recipient: r.is_member && r.status === "drawn" ? await getMyRecipient(me, r.id) : null,
-      }),
-    ),
+  // One query for all of the viewer's own recipients, instead of one per drawn event.
+  const recipients = await getMyRecipients(
+    me,
+    rows.filter((r) => r.is_member && r.status === "drawn").map((r) => r.id as string),
+  );
+  return rows.map(
+    (r): EventSummary => ({
+      id: r.id,
+      name: r.name,
+      budgetGel: r.budget_gel,
+      capacity: r.capacity,
+      memberCount: r.member_count,
+      exchangeDate: r.exchange_date,
+      drawAt: toIso(r.draw_at),
+      status: r.status,
+      isHost: r.is_host,
+      isMember: r.is_member,
+      recipient: r.is_member && r.status === "drawn" ? (recipients.get(r.id) ?? null) : null,
+    }),
   );
 }
 

@@ -17,6 +17,8 @@ export const authText = {
   signOut: "გასვლა",
   passwordHint: "მინიმუმ 8 სიმბოლო",
   forgotPassword: "დაგავიწყდა პაროლი?",
+  busy: (seconds: number) =>
+    `ამჟამად ბევრი ადამიანი ერთდროულად ცდილობს შესვლას. ავტომატურად ვცდით ხელახლა — ${seconds} წამში…`,
   resetDone: "პაროლი შეიცვალა. შედი ახალი პაროლით.",
   reset: {
     title: "პაროლის აღდგენა",

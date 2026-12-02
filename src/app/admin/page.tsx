@@ -24,7 +24,7 @@ export default function AdminPage() {
 async function AdminContent() {
   // Non-admins get notFound() from requireAdmin. The pairing (real names, giver to recipient) is shown here only.
   const admin = await requireAdmin("/admin");
-  const [events, rows]: [EventSummary[], AdminGiftRow[]] = await Promise.all([listMyEvents(admin.id), listGiftRows(admin.id)]);
+  const [events, rows]: [EventSummary[], AdminGiftRow[]] = await Promise.all([listMyEvents(admin.id, { isAdmin: true }), listGiftRows(admin.id)]);
   const now = nowMs();
 
   const rowsByEvent = new Map<string, AdminGiftRow[]>();

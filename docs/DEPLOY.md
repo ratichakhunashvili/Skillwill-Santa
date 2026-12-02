@@ -58,3 +58,26 @@ Measured from Tbilisi (57 ms to the database; ~1–2 ms from Vercel `fra1`), one
 | 500 "gift ready" + 200 admin approvals | all succeeded, exactly 200 emails queued |
 
 Database compute autoscales 0.25–2 CU (Free plan maximum). The 15-minute draw check skips the database while no draw is due (Vercel runtime cache), so the free compute allowance goes to real traffic. For a very large launch, Neon's Launch plan removes the monthly compute ceiling.
+
+## Stress test on Vercel (2026-12-02)
+
+Run against a throwaway copy of the site on its own Vercel project (production target, Frankfurt, connected to the Neon
+test branch; deleted afterwards), driven from Tbilisi. Reproduce with a copy of the code deployed as its own project:
+`STRESS_CONFIRM_DEV=1 STRESS_BASE_URL=https://<copy> npx tsx --env-file=.env.local --conditions=react-server scripts/stress-http.ts 60 440 5`.
+The script refuses the real site and the production database.
+
+| Scenario | Result |
+|---|---|
+| Public pages, 25 / 100 / 250 concurrent | 0 errors in 7,200 requests; p50 130–1,100 ms (the client's own link was the limit above ~100 concurrent) |
+| 60 real people sign up at once | all 60 in 2 s, none rate limited |
+| 200 simultaneous sign-ups / 100 simultaneous returning sign-ins | 94% / 84% accepted at once; the rest got HTTP 429 and are retried automatically by the forms (4–12 s random wait) |
+| 500-member event: draw | 0.5 s |
+| 60 people open the drawn event, list, wishlist and QR together, 5 rounds | 1,200 requests, 0 errors, **0 wrong recipients**; event page p50 0.95 s / p95 1.6 s, others 120–170 ms |
+| Draw time passes offline, then 60 people open the event together | one draw, 60 assignments for 60 members, 0 wrong pages |
+
+Login limits (Neon Auth, measured): from one IP address about **9 sign-ups and 9 sign-ins per 10 s**, separately. The site's
+auth proxy does not forward the visitor's IP, so the login service sees Vercel's server addresses; through Vercel the effective
+capacity was much higher (above), but a very large simultaneous rush can still see 429s. The sign-in and sign-up forms wait and retry
+automatically (`src/lib/rate-limit-retry.ts`). Ask people to sign up before the event day where possible.
+
+Per page, the server makes 1–6 database round trips (`scripts/count-queries.ts` counts them on the test branch).

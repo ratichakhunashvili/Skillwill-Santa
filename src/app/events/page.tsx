@@ -22,7 +22,7 @@ async function EventsContent() {
   const user = await requireViewer("/events");
   // listMyEvents runs the lazy draw for due events. Admins get every event; others get the events they joined,
   // each with only their own recipient (generated name + icon).
-  const events: EventSummary[] = await listMyEvents(user.id);
+  const events: EventSummary[] = await listMyEvents(user.id, { isAdmin: user.isAdmin });
   const now = nowMs();
 
   const actions = (

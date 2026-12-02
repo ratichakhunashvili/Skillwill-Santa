@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { withRateLimitRetry } from "@/lib/rate-limit-retry";
 import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
 import { authErrorMessage, authText } from "./messages";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { errorClass, inputClass, labelClass, linkClass, primaryButton } from "./
 export function SignInForm({ next }: { next: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,7 +21,10 @@ export function SignInForm({ next }: { next: string }) {
     setError(null);
     setPending(true);
     try {
-      const { error: err } = await authClient.signIn.email({ email, password });
+      const { error: err } = await withRateLimitRetry(() => authClient.signIn.email({ email, password }), {
+        onWait: (left) => setNotice(authText.busy(left)),
+      });
+      setNotice(null);
       if (err) {
         setError(authErrorMessage(err, "sign-in"));
         setPending(false);
@@ -53,6 +58,11 @@ export function SignInForm({ next }: { next: string }) {
           </Link>
         </p>
       </div>
+      {notice ? (
+        <p role="status" className="rounded-lg border-2 border-plum bg-gold px-3 py-2.5 text-base font-bold">
+          {notice}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className={errorClass}>
           {error}

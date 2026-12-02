@@ -53,6 +53,22 @@ export async function getMyAssignment(giverId: UUID, eventId: UUID): Promise<MyA
   };
 }
 
+/** The caller's own receivers for several events in ONE query (event lists), keyed by event id. */
+export async function getMyRecipients(giverId: UUID, eventIds: UUID[]): Promise<Map<string, PersonRef>> {
+  const out = new Map<string, PersonRef>();
+  const ids = eventIds.filter((id) => isUuid(id));
+  if (!isUuid(giverId) || ids.length === 0) return out;
+  const { rows } = await pool.query<{ event_id: string; receiver_id: string; alias: string; avatar: AvatarSlug }>(
+    `select a.event_id, a.receiver_id, p.alias, p.avatar
+       from assignments a
+       join profiles p on p.user_id = a.receiver_id
+      where a.giver_id = $1 and a.event_id = any($2::uuid[])`,
+    [giverId, ids],
+  );
+  for (const r of rows) out.set(r.event_id, { userId: r.receiver_id, alias: r.alias, avatar: r.avatar });
+  return out;
+}
+
 /** Just the caller's own receiver (generated name + icon), for event lists and headers. */
 export async function getMyRecipient(giverId: UUID, eventId: UUID): Promise<PersonRef | null> {
   if (!isUuid(giverId) || !isUuid(eventId)) return null;
