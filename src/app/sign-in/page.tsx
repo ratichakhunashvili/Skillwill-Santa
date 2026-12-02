@@ -23,7 +23,9 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
 }
 
 async function SignInContent({ searchParams }: { searchParams: SearchParams }) {
-  const next = safeNextPath(firstParam((await searchParams).next));
+  const query = await searchParams;
+  const next = safeNextPath(firstParam(query.next));
+  const resetDone = firstParam(query.reset) === "1";
   if (await getCurrentUser()) redirect(next);
 
   // The root layout already renders the page's single <main>.
@@ -34,6 +36,11 @@ async function SignInContent({ searchParams }: { searchParams: SearchParams }) {
         <h1 className="min-w-0 break-words text-[2rem] font-bold leading-10 sm:text-display">{authText.signIn}</h1>
       </div>
       <div className={`${cardClass} flex flex-col gap-4`}>
+        {resetDone ? (
+          <p role="status" className="rounded-lg border-2 border-plum bg-gold px-3 py-2.5 text-base font-bold">
+            {authText.resetDone}
+          </p>
+        ) : null}
         <SignInForm next={next} />
         <div className={dividerClass}>
           <span className={ruleClass} />

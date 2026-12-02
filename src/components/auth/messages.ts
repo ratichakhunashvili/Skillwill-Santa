@@ -16,9 +16,40 @@ export const authText = {
   haveAccount: "უკვე გაქვს ანგარიში?",
   signOut: "გასვლა",
   passwordHint: "მინიმუმ 8 სიმბოლო",
+  forgotPassword: "დაგავიწყდა პაროლი?",
+  resetDone: "პაროლი შეიცვალა. შედი ახალი პაროლით.",
+  reset: {
+    title: "პაროლის აღდგენა",
+    intro: "შეიყვანე ანგარიშის ელფოსტა და გამოგიგზავნით 6-ნიშნა კოდს, რომლითაც ახალ პაროლს დააყენებ.",
+    emailRequired: "მიუთითე ელფოსტა.",
+    sendCode: "კოდის გაგზავნა",
+    sending: "იგზავნება…",
+    codeSent: "თუ ამ ელფოსტით ანგარიში არსებობს, 6-ნიშნა კოდი გამოგიგზავნეთ. შეამოწმე „სპამის“ საქაღალდეც.",
+    code: "კოდი ელფოსტიდან",
+    codeFormat: "კოდი 6 ციფრისგან უნდა შედგებოდეს.",
+    newPassword: "ახალი პაროლი",
+    confirmPassword: "გაიმეორე ახალი პაროლი",
+    passwordShort: "პაროლი მინიმუმ 8 სიმბოლოსგან უნდა შედგებოდეს.",
+    passwordMismatch: "პაროლები ერთმანეთს არ ემთხვევა.",
+    save: "პაროლის შეცვლა",
+    saving: "ინახება…",
+    resend: "კოდის ხელახლა გაგზავნა",
+    backToSignIn: "შესვლის გვერდზე დაბრუნება",
+  },
 } as const;
 
 type AuthErrorLike = { code?: string | null; message?: string | null; status?: number | null } | null | undefined;
+
+/** Georgian message for a failed password-reset step (wrong, expired or overused code). */
+export function resetErrorMessage(error: AuthErrorLike): string {
+  const code = (error?.code ?? "").toUpperCase();
+  const status = error?.status ?? 0;
+  if (code.includes("EXPIRED")) return "კოდს ვადა გაუვიდა. მოითხოვე ახალი კოდი.";
+  if (code.includes("TOO_MANY") || status === 429) return "ძალიან ბევრი მცდელობა დაფიქსირდა. მოითხოვე ახალი კოდი ან სცადე ცოტა ხანში.";
+  if (code.includes("OTP") || code.includes("INVALID")) return "კოდი არასწორია. გადაამოწმე და სცადე ხელახლა.";
+  if (code === "PASSWORD_TOO_SHORT") return "პაროლი მინიმუმ 8 სიმბოლოსგან უნდა შედგებოდეს.";
+  return "პაროლის აღდგენა ვერ მოხერხდა. სცადე თავიდან.";
+}
 
 /** Maps a Better Auth / Neon Auth error to a Georgian message. */
 export function authErrorMessage(error: AuthErrorLike, mode: "sign-in" | "sign-up"): string {

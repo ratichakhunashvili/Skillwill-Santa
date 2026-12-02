@@ -5,7 +5,7 @@ export const DEFAULT_NEXT_PATH = "/events";
 const MAX_LENGTH = 2000;
 
 /** Pages that must never be a sign-in destination (would bounce people between the forms). */
-const AUTH_PAGES = /^\/(sign-in|sign-up)(?:[/?#]|$)/;
+const AUTH_PAGES = /^\/(sign-in|sign-up|forgot-password)(?:[/?#]|$)/;
 
 /**
  * Returns `raw` only when it is a same-site path: starts with exactly one "/", has no backslashes or control

@@ -34,6 +34,12 @@ vercel deploy --prod
 
 If you deploy under a **new domain or another Vercel project**, add that origin to Neon Auth's trusted domains (Neon Console → project → `main` branch → Settings → Auth), or sign-in redirects will fail.
 
+## Password reset
+
+`/forgot-password` sends a 6-digit code (Neon Auth email OTP) and lets the person set a new password. Until a custom
+SMTP sender is configured in Neon Auth (Neon Console → `main` branch → Settings → Auth → Email provider, e.g. Resend's
+SMTP once your domain is verified), the code email comes from Neon's shared sender (`auth@mail.myneon.app`).
+
 ## After deploying
 
 - Admin rights: `npx tsx scripts/grant-admin.ts <user-id>` with `DATABASE_URL` set to production (the person must have signed in once).

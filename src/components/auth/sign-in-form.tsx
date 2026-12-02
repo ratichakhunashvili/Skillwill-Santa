@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
 import { authErrorMessage, authText } from "./messages";
-import { errorClass, inputClass, labelClass, primaryButton } from "./styles";
+import Link from "next/link";
+import { errorClass, inputClass, labelClass, linkClass, primaryButton } from "./styles";
 
 export function SignInForm({ next }: { next: string }) {
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,11 @@ export function SignInForm({ next }: { next: string }) {
           {authText.password}
         </label>
         <input id="password" name="password" type="password" autoComplete="current-password" required className={inputClass} />
+        <p className="mt-2 text-meta">
+          <Link href={next === "/events" ? "/forgot-password" : `/forgot-password?next=${encodeURIComponent(next)}`} className={linkClass}>
+            {authText.forgotPassword}
+          </Link>
+        </p>
       </div>
       {error ? (
         <p role="alert" className={errorClass}>

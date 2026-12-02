@@ -9,7 +9,7 @@ const LOGIN_PATH = "/sign-in";
 // that route handler verifies itself. Every page, action and handler still re-checks the session on its own.
 const sessionGate = auth.middleware({
   loginUrl: LOGIN_PATH,
-  publicRoutes: ["/", "/sign-up", "/j", "/brand", "/api/internal"],
+  publicRoutes: ["/", "/sign-up", "/forgot-password", "/j", "/brand", "/api/internal"],
 });
 
 /**
