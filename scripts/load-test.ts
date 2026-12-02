@@ -1,7 +1,7 @@
 // Database-layer load test: the shared bottleneck (Vercel adds function instances; there is one database).
 // Drives the real server modules against the Neon "dev" branch from .env.local. Never point it at production.
 //
-//   npx tsx --env-file=.env.local --conditions=react-server scripts/load-test.ts [people=500] [concurrency=100]
+//   LOAD_TEST_CONFIRM_DEV=1 npx tsx --env-file=.env.local --conditions=react-server scripts/load-test.ts [people=500] [concurrency=100]
 //
 // Scenarios: QR rush (everyone joins one event at once), the draw, everyone opening their recipient at once,
 // everyone marking their gift ready, and an admin approving a burst of gifts. Reports p50/p95/max per operation.
@@ -19,7 +19,11 @@ import { AVATARS } from "../src/contracts";
 const PEOPLE = Number(process.argv[2] ?? 500);
 const CONCURRENCY = Number(process.argv[3] ?? 100);
 
-if (/ep-lucky-dream/.test(process.env.DATABASE_URL ?? "")) throw new Error("refusing to load-test the production database");
+// Never run against production: it writes and deletes hundreds of rows. Set PRODUCTION_DATABASE_HOST (the production
+// host name, kept out of the repo) to make this guard refuse it, and confirm you mean a test branch.
+const prodHost = process.env.PRODUCTION_DATABASE_HOST;
+if (prodHost && (process.env.DATABASE_URL ?? "").includes(prodHost)) throw new Error("refusing to load-test the production database");
+if (process.env.LOAD_TEST_CONFIRM_DEV !== "1") throw new Error("set LOAD_TEST_CONFIRM_DEV=1 to confirm DATABASE_URL points at a test branch");
 
 function pct(sorted: number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];

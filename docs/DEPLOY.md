@@ -47,7 +47,7 @@ SMTP once your domain is verified), the code email comes from Neon's shared send
 
 ## Capacity notes (load test, 2026-12-02)
 
-`npx tsx --env-file=.env.local --conditions=react-server scripts/load-test.ts 500 100` (dev branch only; it refuses production).
+`LOAD_TEST_CONFIRM_DEV=1 npx tsx --env-file=.env.local --conditions=react-server scripts/load-test.ts 500 100` (test branch only).
 Measured from Tbilisi (57 ms to the database; ~1–2 ms from Vercel `fra1`), one connection pool of 10:
 
 | Scenario | Result |

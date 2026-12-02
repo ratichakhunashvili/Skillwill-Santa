@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Skillwill Santa — ვისი სანტა ხარ?
 
-## Getting Started
+A Georgian-language Secret Santa site for the Skillwill community. People join an event by link or QR code, keep one wishlist, and are drawn a recipient automatically at the event's draw time. Everyone appears under a generated name and one of 20 masked holiday icons; only the organiser sees real names.
 
-First, run the development server:
+## Features
+
+- **Join by QR code or link** — each event has its own QR invite with the Skillwill Santa parcel in the centre. Signing up or in from an invite returns you to that event.
+- **Anonymous identities** — every person gets a generated Georgian name ("{adjective} {icon}") and an icon; real names, emails and photos are never shown to other participants.
+- **One wishlist per person** — items with an optional note, product link and price. Only your own Secret Santa (and the organiser) can see it.
+- **Automatic, race-safe draw** — runs at the scheduled time even with nobody on the site (Vercel Schedules), when the organiser presses "draw now", or on the first visit after the cutoff. Everyone gives once and receives once; concurrent triggers keep one result.
+- **Gift flow** — the Santa marks the gift ready and hands it in, the organiser approves it on the admin dashboard, and the recipient gets one "your gift is ready" email with the pickup location.
+- **Admin dashboard** — events, giver → recipient pairs with real names, gift status, email status and retries.
+- **Forgot password** with a one-time email code; Google sign-in.
+- **Skillwill Santa brand** — light "gift wrap" theme, Georgian copy throughout, a lightweight snow-and-lights background that pauses when hidden and respects reduced motion.
+
+## Stack
+
+Next.js 16 (App Router, TypeScript, Tailwind 4) · Neon Postgres + Neon Auth (managed Better Auth) · Vercel (Fluid compute in `fra1`, Schedules, Runtime Cache) · Resend (email) · Vitest + Playwright.
+
+## Getting started
 
 ```bash
+npm install
+# .env.local: DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET, CRON_SECRET (see docs/DEPLOY.md)
+npm run migrate      # applies db/migrations/*.sql
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run typecheck
+npm test                                   # Vitest integration tests (use a Neon test branch)
+npx playwright test                        # end-to-end journeys at 375x812 (needs the dev server)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Docs
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [docs/design.md](docs/design.md) — product rules (v1 and v2), draw and secrecy guarantees
+- [docs/plan.md](docs/plan.md) — implementation plan
+- [docs/DEPLOY.md](docs/DEPLOY.md) — environment variables, migrations, deploying, capacity notes

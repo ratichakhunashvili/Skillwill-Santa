@@ -8,10 +8,10 @@ Approved by the product owner on 2026-12-01. This file is the source of truth fo
 - Logo: official main logo `public/brand/main-logo.png` ("SKILLWILL COLLEGE", from skillwill.edu.ge/path-selector). Small mark: `public/brand/sm-white-logo.png`.
 
 ## Verified environment (2026-12-01)
-- Vercel team `ratichakhunashvilis-projects`, plan **hobby**. Neon org "Rati", plan **free** (100 CU-hours/project/month, 1 GB storage).
-- Neon project `skillwill-secret-santa` (`empty-river-37955696`, aws-eu-central-1, Postgres 17).
-  - `main` branch (`br-soft-heart-bgt3i4fm`) → test deployment. Auth URL `https://ep-lucky-dream-bge518l1.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth`
-  - `dev` branch (`br-fragrant-sound-bg2eow7b`) → local dev + automated tests (`.env.local`).
+- Vercel plan **hobby**; Neon plan **free** (100 CU-hours/project/month, 1 GB storage). Project ids, hosts and auth URLs live in the Neon Console and in environment variables, not in this repository.
+- Neon project `skillwill-secret-santa` (aws-eu-central-1, Postgres 17).
+  - `main` branch → production deployment.
+  - `dev` branch → local dev + automated tests (`.env.local`).
 - Database locale C.UTF-8; `lower()` folds Georgian Mtavruli; `pg_trgm` produces trigrams for Georgian text (checked).
 - Neon Auth (managed Better Auth): email+password on, email verification off, Google via shared credentials, localhost allowed. SDK `@neon/auth` 0.8.2, `createNeonAuth` from `@neon/auth/next/server`.
 
