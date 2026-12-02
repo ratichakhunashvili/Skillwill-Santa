@@ -1,0 +1,7 @@
+# Never upload local-only files with `vercel deploy`
+.env*
+.omc
+.claude
+.vercel
+test-results
+playwright-report
