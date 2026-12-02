@@ -149,10 +149,14 @@ export interface EventPreview {
   status: EventStatus;
 }
 
+/** The event page lists this many members at first; "show more" loads EVENT_MEMBERS_PAGE at a time. */
+export const EVENT_MEMBERS_PREVIEW = 24;
+export const EVENT_MEMBERS_PAGE = 50;
+
 export interface EventDetail extends EventSummary {
   joinCode: string; // the share link is /j/{joinCode}
   pickupNote: string | null;
-  members: PersonRef[]; // generated names + icons only, never who-drew-whom
+  members: PersonRef[]; // the FIRST EVENT_MEMBERS_PREVIEW members by generated name (memberCount has the total); generated names + icons only, never who-drew-whom
   drawnAt: string | null;
 }
 
@@ -187,6 +191,32 @@ export interface AdminGiftRow {
   approvedAt: string | null;
   emailStatus: EmailStatus;
   emailError: string | null; // provider/transport error of the last failed send (admin-only)
+}
+
+/** The admin's per-event giver list is paged so one 2,500-person event stays a small page. */
+export const ADMIN_PAGE_SIZE = 25;
+
+/** Dashboard filter: all, gifts ready for approval, approved, not ready, or approved gifts whose email is not yet sent. */
+export type AdminGiftFilter = "all" | "ready" | "approved" | "not_ready" | "email_unsent";
+export const ADMIN_GIFT_FILTERS: readonly AdminGiftFilter[] = ["all", "ready", "approved", "not_ready", "email_unsent"];
+
+/** Counts for one drawn event on the admin overview. */
+export interface AdminEventStats {
+  eventId: UUID;
+  total: number; // givers
+  notReady: number;
+  ready: number; // waiting for the admin's approval
+  approved: number;
+  emailsUnsent: number; // approved gifts whose email is not "sent" yet (waiting, failed or no provider)
+  emailsFailed: number;
+}
+
+/** One page of an event's givers (admin-only), after search and filter. */
+export interface AdminGiftPage {
+  rows: AdminGiftRow[];
+  total: number; // matching rows over all pages
+  page: number; // 1-based, clamped to the last page
+  pageCount: number;
 }
 
 export type JoinResult = { eventId: UUID; alreadyMember: boolean };

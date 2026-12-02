@@ -135,9 +135,16 @@ export function DrawnView({
 
       <Card>
         <h2 className="mb-1 text-xl font-bold leading-7">
-          {ka.event.drawnMembersTitle} <span className="text-muted">({event.members.length})</span>
+          {ka.event.drawnMembersTitle} <span className="text-muted">({event.memberCount})</span>
         </h2>
-        <MemberList members={event.members} currentUserId={currentUserId} eventId={event.id} canRemove={false} />
+        <MemberList
+          key={`${event.id}-${event.memberCount}`}
+          members={event.members}
+          total={event.memberCount}
+          currentUserId={currentUserId}
+          eventId={event.id}
+          canRemove={false}
+        />
       </Card>
     </div>
   );
@@ -214,9 +221,16 @@ export function OpenView({
 
       <Card>
         <h2 className="mb-1 text-xl font-bold leading-7">
-          {ka.event.membersTitle} <span className="text-muted">({event.members.length})</span>
+          {ka.event.membersTitle} <span className="text-muted">({event.memberCount})</span>
         </h2>
-        <MemberList members={event.members} currentUserId={currentUserId} eventId={event.id} canRemove={isAdmin} />
+        <MemberList
+          key={`${event.id}-${event.memberCount}`}
+          members={event.members}
+          total={event.memberCount}
+          currentUserId={currentUserId}
+          eventId={event.id}
+          canRemove={isAdmin}
+        />
       </Card>
 
       {isAdmin ? (

@@ -95,3 +95,11 @@ Owner's decisions: **fully anonymous**, **only the admin creates events**, **ema
 **Look and feel.** Background: optimised, subtle Christmas animation (falling snow in 2–3 layers + softly twinkling lights), compositor-only (`transform`/`opacity`), no layout work per frame, paused when the tab is hidden, disabled under `prefers-reduced-motion`, content stays readable (contrast unchanged).
 
 **Georgian.** All UI and email copy is reviewed to native, C1-level Georgian: correct case government, natural word order, consistent terminology (საიდუმლო სანტა, ღონისძიება, წილისყრა, მიმღები, სურვილების სია, ორგანიზატორი), Georgian typographic quotes „…“, no calques from English.
+
+---
+
+# v2.1 — big events (2,500+ people), 2026-12-02
+
+- **Event page:** the member list carries only the first 24 members (alphabetical by generated name) and the real total; "კიდევ N მონაწილის ჩვენება" loads 50 more at a time through `loadMoreMembersAction` (members and admins only). Member names stay generated name + icon only.
+- **Admin overview (`/admin`):** per event counts only (givers, ready, approved, not ready). The Santas of an event are listed on `/admin/events/{id}`, 25 per page, with search (real name, generated name, email of giver or recipient) and a filter (all / ready / approved / not ready / email not yet sent). Real names and pairs are still admin-only.
+- **Approve all ready:** one transaction approves every ready gift of the event and queues one email each (set-based, idempotent per gift). Sending is separate and rate-limited: `drainEmailQueue` sends in the background (`after()`, up to 4 minutes, about 2 per second, stops after 5 refusals in a row). "Send unsent emails" runs it again for whatever is waiting, failed or skipped.

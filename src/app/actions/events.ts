@@ -6,12 +6,13 @@ import {
   createEvent,
   joinEvent,
   leaveEvent,
+  listEventMembers,
   removeMember,
   updateEvent,
   updatePickupNote,
 } from "@/server/events/service";
 import { runDraw } from "@/server/draw/run-draw";
-import type { ActionResult, DrawOutcome, EventInput, JoinResult, UUID } from "@/contracts";
+import type { ActionResult, DrawOutcome, EventInput, JoinResult, PersonRef, UUID } from "@/contracts";
 
 // Every action re-reads the session itself (never trusts proxy.ts) and lets the service
 // enforce authorization (admin-only create/edit/draw/remove, member-only leave) inside its own
@@ -94,6 +95,16 @@ export async function removeMemberAction(eventId: UUID, memberId: UUID): Promise
     const res = await removeMember(user.id, eventId, memberId);
     if (res.ok) refreshEvent(eventId);
     return res;
+  });
+}
+
+/** "Show more" on the event page: the next page of member names (generated name + icon only). */
+export async function loadMoreMembersAction(eventId: UUID, offset: number): Promise<ActionResult<{ members: PersonRef[] }>> {
+  const user = await getCurrentUser();
+  if (!user) return UNAUTHENTICATED;
+  return guarded("members", async () => {
+    const members = await listEventMembers(user.id, eventId, offset);
+    return members ? { ok: true, data: { members } } : { ok: false, error: "not_found" };
   });
 }
 

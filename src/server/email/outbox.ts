@@ -136,3 +136,77 @@ export async function deliverEmail(id: string, mode: "first" | "retry" = "first"
     return "failed";
   }
 }
+
+export interface DrainResult {
+  sent: number;
+  failed: number;
+  skipped: number;
+  /** Rows still waiting in the queue when the drain stopped (out of time, or the provider kept refusing). */
+  waiting: number;
+  stoppedEarly: boolean;
+}
+
+/**
+ * Sends the waiting emails of one event (or all events) one after another, at the provider's pace, for at most
+ * `budgetMs`. A provider accepts only a few messages a second (Resend: about 2), so a bulk approval cannot send
+ * 2,500 emails inside one request: it queues them and this drains the queue in the background (`after()`), and the
+ * admin can start it again ("send waiting emails") for whatever is left. Rows are claimed one by one by
+ * deliverEmail, so overlapping drains never send a row twice. After 5 refusals in a row (quota used up, outage) it
+ * stops, so one bad moment does not mark the whole queue as failed. `mode: "retry"` also takes failed and skipped rows.
+ */
+export async function drainEmailQueue(
+  opts: { eventId?: string; mode?: "first" | "retry"; budgetMs?: number; gapMs?: number } = {},
+): Promise<DrainResult> {
+  const mode = opts.mode ?? "first";
+  const gapMs = opts.gapMs ?? 550;
+  const deadline = Date.now() + (opts.budgetMs ?? 240_000);
+  const takeable =
+    mode === "first"
+      ? "status = 'queued'"
+      : `(status in ('queued', 'failed', 'skipped_no_provider')
+          or (status = 'sending' and claimed_at < now() - interval '${STALE_CLAIM}'))`;
+  const result: DrainResult = { sent: 0, failed: 0, skipped: 0, waiting: 0, stoppedEarly: false };
+  let last = "00000000-0000-0000-0000-000000000000";
+  let refusedInARow = 0;
+
+  outer: for (;;) {
+    const batch = await pool.query<{ id: string }>(
+      `select id from email_outbox
+        where kind = 'gift_ready' and ${takeable} and ($1::uuid is null or event_id = $1::uuid) and id > $2::uuid
+        order by id limit 50`,
+      [opts.eventId ?? null, last],
+    );
+    if (batch.rows.length === 0) break;
+    for (const { id } of batch.rows) {
+      if (Date.now() >= deadline) {
+        result.stoppedEarly = true;
+        break outer;
+      }
+      last = id;
+      const status = await deliverEmail(id, mode);
+      if (status === "sent") {
+        result.sent++;
+        refusedInARow = 0;
+      } else if (status === "failed") {
+        result.failed++;
+        refusedInARow++;
+        if (refusedInARow >= 5) {
+          result.stoppedEarly = true;
+          break outer;
+        }
+      } else {
+        result.skipped++; // no provider configured, or another request already took the row
+      }
+      if (status === "sent" || status === "failed") await new Promise((r) => setTimeout(r, gapMs));
+    }
+  }
+
+  const left = await pool.query<{ n: number }>(
+    `select count(*)::int as n from email_outbox
+      where kind = 'gift_ready' and status = 'queued' and ($1::uuid is null or event_id = $1::uuid)`,
+    [opts.eventId ?? null],
+  );
+  result.waiting = left.rows[0]?.n ?? 0;
+  console.info("[email] drain", { eventId: opts.eventId ?? "all", ...result });
+  return result;
+}

@@ -26,6 +26,7 @@ import type {
   PersonRef,
   UUID,
 } from "@/contracts";
+import { EVENT_MEMBERS_PAGE, EVENT_MEMBERS_PREVIEW } from "@/contracts";
 
 // Rules (docs/design.md, v1 + v2): every membership change and every settings change takes the
 // event row lock (`select … for update`) in its own transaction and re-checks state after
@@ -328,7 +329,8 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
       `select e.id, e.name, e.budget_gel, e.capacity, e.exchange_date, e.draw_at, e.status, e.drawn_at,
               e.join_code, e.host_id, e.pickup_note, e.draw_at <= now() as due,
               exists (select 1 from event_members m where m.event_id = e.id and m.user_id = $2) as is_member,
-              exists (select 1 from admins a where a.user_id = $2) as is_admin
+              exists (select 1 from admins a where a.user_id = $2) as is_admin,
+              (select count(*)::int from event_members m where m.event_id = e.id) as member_count
          from events e
         where e.id = $1`,
       [eventId, me],
@@ -341,29 +343,21 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
     if (!e || (!e.is_member && !e.is_admin)) return null;
   }
 
-  // Independent reads run together: the member list and (for a drawn event) the viewer's own recipient.
-  const [mem, recipient] = await Promise.all([
-    pool.query<{ user_id: string; alias: string; avatar: PersonRef["avatar"] }>(
-      `select m.user_id, p.alias, p.avatar
-         from event_members m
-         join profiles p on p.user_id = m.user_id
-        where m.event_id = $1
-        order by p.alias`, // never join order: position could be matched to who scanned the QR when
-      [eventId],
-    ),
+  // Independent reads run together: the first page of the member list and (for a drawn event) the viewer's own
+  // recipient. A 2,500-member event would otherwise ship ~3 MB of names with every page view.
+  const [first, recipient] = await Promise.all([
+    memberPage(eventId, 0, EVENT_MEMBERS_PREVIEW),
     e.is_member && e.status === "drawn" ? getMyRecipient(me, e.id) : Promise.resolve(null),
   ]);
-  const member = mem.rows.some((m) => m.user_id === me);
-  if (!member && !e.is_admin) return null; // removed meanwhile
-
-  const members: PersonRef[] = mem.rows.map((m) => ({ userId: m.user_id, alias: m.alias, avatar: m.avatar }));
+  const member: boolean = e.is_member;
+  const members = first;
 
   return {
     id: e.id,
     name: e.name,
     budgetGel: e.budget_gel,
     capacity: e.capacity,
-    memberCount: members.length,
+    memberCount: e.member_count,
     exchangeDate: e.exchange_date,
     drawAt: toIso(e.draw_at),
     status: e.status,
@@ -375,6 +369,38 @@ export async function getEventForViewer(userId: UUID, eventId: UUID): Promise<Ev
     members,
     drawnAt: e.drawn_at ? toIso(e.drawn_at) : null,
   };
+}
+
+/** One slice of an event's members, alphabetical by generated name (never join order: position could be matched to who scanned the QR when). */
+async function memberPage(eventId: string, offset: number, limit: number): Promise<PersonRef[]> {
+  const { rows } = await pool.query<{ user_id: string; alias: string; avatar: PersonRef["avatar"] }>(
+    `select m.user_id, p.alias, p.avatar
+       from event_members m
+       join profiles p on p.user_id = m.user_id
+      where m.event_id = $1
+      order by p.alias, m.user_id
+      offset $2 limit $3`,
+    [eventId, offset, limit],
+  );
+  return rows.map((m) => ({ userId: m.user_id, alias: m.alias, avatar: m.avatar }));
+}
+
+/**
+ * "Show more" on the event page: the next EVENT_MEMBERS_PAGE members after `offset`, for a member or an admin;
+ * null for everyone else (same visibility rule as getEventForViewer).
+ */
+export async function listEventMembers(userId: UUID, eventId: UUID, offset: number): Promise<PersonRef[] | null> {
+  if (!isUuid(userId) || !isUuid(eventId)) return null;
+  if (!Number.isInteger(offset) || offset < 0 || offset > 1_000_000) return null;
+  const me = userId.toLowerCase();
+  const { rows } = await pool.query<{ ok: boolean }>(
+    `select (exists (select 1 from event_members m where m.event_id = $1 and m.user_id = $2)
+            or exists (select 1 from admins a where a.user_id = $2)) as ok
+       from events e where e.id = $1`,
+    [eventId.toLowerCase(), me],
+  );
+  if (!rows[0]?.ok) return null;
+  return memberPage(eventId.toLowerCase(), offset, EVENT_MEMBERS_PAGE);
 }
 
 const LAZY_DRAW_LIMIT = 50;

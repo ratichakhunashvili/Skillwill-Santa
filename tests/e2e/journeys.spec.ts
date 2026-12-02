@@ -243,6 +243,11 @@ test.describe.serial("Skillwill Santa v2 acceptance", () => {
     // Admin approves on the dashboard.
     const giverId = await userId(b);
     await admin.page.goto("/admin");
+    await expect(admin.page.getByTestId(`admin-event-${ev1.id}`)).toBeVisible(); // overview: counts only
+    await expect(admin.page.getByTestId(`admin-row-${giverId}`)).toHaveCount(0);
+    await admin.page.getByTestId(`admin-open-${ev1.id}`).click();
+    await expect(admin.page).toHaveURL(new RegExp(`/admin/events/${ev1.id}$`));
+    await expect(admin.page.getByTestId("admin-stat-ready")).toHaveText("1");
     await admin.page.getByTestId(`admin-approve-${giverId}`).click();
     await expect(admin.page.getByTestId(`admin-row-${giverId}`).getByText("დადასტურებულია").first()).toBeVisible();
     await admin.page.screenshot({ path: "test-results/screens/3-admin.png", fullPage: true });

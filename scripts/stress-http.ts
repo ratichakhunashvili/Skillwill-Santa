@@ -49,7 +49,9 @@ async function http(method: string, path: string, o: { cookie?: string; json?: u
   }
 }
 
-function report(label: string, rs: { status: number; ms: number }[], wallMs: number, extra = "") {
+function report(label: string, rs: { status: number; ms: number; body?: string }[], wallMs: number, extra = "") {
+  const sizes = rs.map((r) => (r.body ? Buffer.byteLength(r.body) : 0)).filter(Boolean);
+  const size = sizes.length ? ` page~${(sizes.reduce((a, b) => a + b, 0) / sizes.length / 1024).toFixed(0)}KB` : "";
   const ms = rs.map((r) => r.ms).sort((a, b) => a - b);
   const hist: Record<string, number> = {};
   for (const r of rs) hist[r.status] = (hist[r.status] ?? 0) + 1;
@@ -57,7 +59,7 @@ function report(label: string, rs: { status: number; ms: number }[], wallMs: num
   console.log(
     `${label.padEnd(36)} n=${String(rs.length).padStart(4)} ok=${String(ok).padStart(4)} ` +
       `p50=${pct(ms, 50).toFixed(0).padStart(5)}ms p95=${pct(ms, 95).toFixed(0).padStart(5)}ms p99=${pct(ms, 99).toFixed(0).padStart(5)}ms ` +
-      `max=${(ms[ms.length - 1] ?? 0).toFixed(0).padStart(5)}ms ${(rs.length / (wallMs / 1000)).toFixed(0).padStart(4)}/s ${JSON.stringify(hist)} ${extra}`,
+      `max=${(ms[ms.length - 1] ?? 0).toFixed(0).padStart(5)}ms ${(rs.length / (wallMs / 1000)).toFixed(0).padStart(4)}/s ${JSON.stringify(hist)}${size} ${extra}`,
   );
 }
 
@@ -79,7 +81,7 @@ const recipientOf = (html: string) => /data-testid="recipient-name"[^>]*>([^<]*)
 
 async function main() {
   console.log(`stress test of ${BASE}: ${USERS} real signed-up users + ${FILLERS} fillers, ${ROUNDS} rounds\n`);
-  const created: { events: string[]; profiles: string[]; admin: string } = { events: [], profiles: [], admin: randomUUID() };
+  const created: { events: string[]; profiles: string[]; admin: string; admins: string[] } = { events: [], profiles: [], admin: randomUUID(), admins: [] };
   try {
     // ---- setup: an admin and an event (database only)
     await pool.query("insert into profiles (user_id, display_name, alias, avatar) values ($1, 'Stress admin', $2, 'star')", [created.admin, `ტესტი ${created.admin}`]);
@@ -95,7 +97,8 @@ async function main() {
 
     // ---- phase 1: public pages
     console.log("== 1. public pages (no login)");
-    for (const [label, path] of [["/ (home)", "/"], ["/sign-in", "/sign-in"], [`/j/{code} (database)`, `/j/${evA.joinCode}`], ["/avatars/star.webp (static)", "/avatars/star.webp"]] as const) {
+    const publicPages: ReadonlyArray<readonly [string, string]> = process.env.STRESS_SKIP_PUBLIC === "1" ? [] : [["/ (home)", "/"], ["/sign-in", "/sign-in"], [`/j/{code} (database)`, `/j/${evA.joinCode}`], ["/avatars/star.webp (static)", "/avatars/star.webp"]];
+    for (const [label, path] of publicPages) {
       await http("GET", path); // warm
       for (const conc of [25, 100, 250]) await hammer(`${label} x${conc}`, 600, conc, () => http("GET", path));
     }
@@ -180,6 +183,42 @@ async function main() {
     for (const [label, rs] of Object.entries(byLabel)) report(label, rs, wall4);
     console.log(`people who saw a wrong or missing recipient: ${wrong} (must be 0)`);
 
+    // ---- phase 4b: the admin dashboard lists every giver of the big event
+    console.log(`\n== 4b. admin dashboard listing all ${realIds.length + fillerIds.length} givers of the big event`);
+    const adminEmail = `stress-${run}-admin@example.com`;
+    let adminCookie = "";
+    for (let attempt = 1; attempt <= 15 && !adminCookie; attempt++) {
+      const r = await http("POST", "/api/auth/sign-up/email", { json: { email: adminEmail, password: `pw-${randomBytes(8).toString("base64url")}`, name: "Stress admin" } });
+      if (r.status === 200) adminCookie = jar(r.cookies);
+      else if (r.status === 429) await sleep(4000 + Math.random() * 8000);
+      else break;
+    }
+    if (adminCookie) {
+      await http("GET", "/events", { cookie: adminCookie }); // creates the profile
+      const adminId = (await pool.query<{ id: string }>(`select id from neon_auth."user" where email = $1`, [adminEmail])).rows[0]?.id;
+      if (adminId) {
+        await pool.query("insert into admins (user_id) values ($1) on conflict do nothing", [adminId]);
+        created.admins.push(adminId);
+        created.profiles.push(adminId);
+        const seq: Res[] = [];
+        const tq = performance.now();
+        for (let i = 0; i < 5; i++) seq.push(await http("GET", "/admin", { cookie: adminCookie }));
+        report("/admin dashboard, one admin at a time", seq, performance.now() - tq);
+        await hammer("/admin dashboard, 10 admins at once", 30, 10, () => http("GET", "/admin", { cookie: adminCookie }));
+        const evPage = `/admin/events/${evA.eventId}`;
+        const seq2: Res[] = [];
+        const t2 = performance.now();
+        for (let i = 0; i < 5; i++) seq2.push(await http("GET", evPage, { cookie: adminCookie }));
+        report("/admin/events/{id} page 1 (25 givers), one admin", seq2, performance.now() - t2);
+        await hammer("/admin/events/{id} page 1, 10 admins at once", 30, 10, () => http("GET", evPage, { cookie: adminCookie }));
+        await hammer("/admin/events/{id}?page=50&q=..., 10 admins at once", 30, 10, () => http("GET", `${evPage}?page=50&filter=not_ready`, { cookie: adminCookie }));
+        await hammer("/admin/events/{id}?q=stress, 10 admins at once", 30, 10, () => http("GET", `${evPage}?q=${encodeURIComponent(`stress ${run}`)}`, { cookie: adminCookie }));
+        await hammer("event page as admin, 10 at once", 30, 10, () => http("GET", `/events/${evA.eventId}`, { cookie: adminCookie }));
+      }
+    } else {
+      console.log("could not sign up the admin user (rate limited); skipping the dashboard phase");
+    }
+
     // ---- phase 5: the stampede after the cutoff (lazy draw), everyone opens the event at once
     console.log(`\n== 5. stampede: the draw time passes with nobody online, then ${users.length} people open the event together`);
     const evB = await mk("Stress B");
@@ -202,7 +241,7 @@ async function main() {
     console.log(`event is now '${stat.status}' with ${stat.n} assignments for ${realIds.length} members (must be equal); wrong or missing pages: ${wrongB} (must be 0)`);
   } finally {
     await pool.query("delete from events where id = any($1::uuid[])", [created.events]);
-    await pool.query("delete from admins where user_id = $1", [created.admin]);
+    await pool.query("delete from admins where user_id = any($1::uuid[])", [[created.admin, ...created.admins]]);
     await pool.query("delete from profiles where user_id = any($1::uuid[])", [[created.admin, ...created.profiles]]);
     await pool.end();
     console.log("\ncleaned up this run's events and profiles from the test branch");

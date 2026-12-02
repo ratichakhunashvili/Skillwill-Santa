@@ -9,9 +9,12 @@ import type { AvatarSlug, GiftStatus, MyAssignment, PersonRef, UUID } from "@/co
 // readable by anyone else only through getMyAssignment.
 
 export {
+  approveAllReady,
   approveGift,
+  getAdminEventStats,
   getIncomingGift,
   listGiftRows,
+  listGiftRowsPage,
   markGiftReady,
   retryGiftEmail,
 } from "./gifts";

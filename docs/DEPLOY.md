@@ -75,6 +75,23 @@ The script refuses the real site and the production database.
 | 60 people open the drawn event, list, wishlist and QR together, 5 rounds | 1,200 requests, 0 errors, **0 wrong recipients**; event page p50 0.95 s / p95 1.6 s, others 120–170 ms |
 | Draw time passes offline, then 60 people open the event together | one draw, 60 assignments for 60 members, 0 wrong pages |
 
+### 2,500-member event (2026-12-02, after the big-event pages)
+
+Same method, 60 real people plus 2,440 filler members in one event; the event and admin pages were reworked first
+(event page lists 24 names + "show more"; admin overview shows counts, the Santas are listed 25 per page with search).
+
+| Scenario | Before | After |
+|---|---|---|
+| Event page (60 at once, 5 rounds) | 3,007 KB, p50 3.8 s / p95 4.9 s | **54 KB, p50 1.1 s / p95 1.7 s** |
+| Admin overview | 17,054 KB, p50 1.7 s (2.7 s with 10 admins) | **0.4 MB, p50 0.2 s (10 admins: 0.25 s)** |
+| Admin event page, 25 givers | (did not exist) | 198 KB, p50 0.26 s; 10 admins at once p50 0.6 s |
+| Draw of 2,500 | 1.2 s | 2.2 s |
+| Wrong or missing recipients | 0 | 0 |
+
+"Approve all ready" approves every ready gift in one transaction and queues the emails; sending is rate-limited and runs
+in the background (about 2 per second, up to 4 minutes per run, "send unsent emails" continues). Resend's free plan allows
+only 100 emails a day, so a 2,500-person event needs a paid Resend plan.
+
 Login limits (Neon Auth, measured): from one IP address about **9 sign-ups and 9 sign-ins per 10 s**, separately. The site's
 auth proxy does not forward the visitor's IP, so the login service sees Vercel's server addresses; through Vercel the effective
 capacity was much higher (above), but a very large simultaneous rush can still see 429s. The sign-in and sign-up forms wait and retry

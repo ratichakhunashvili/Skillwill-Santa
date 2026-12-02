@@ -1,10 +1,9 @@
 import { Plus } from "lucide-react";
+import type { AdminEventStats } from "@/contracts";
 import { Suspense } from "react";
-import type { AdminGiftRow, EventSummary } from "@/contracts";
 import { requireAdmin } from "@/server/auth/session";
-import { listGiftRows } from "@/server/draw/assignment";
+import { getAdminEventStats } from "@/server/draw/assignment";
 import { listMyEvents } from "@/server/events/service";
-import { GiftRows } from "@/components/admin/gift-rows";
 import { eventPhase, StatusBadge } from "@/components/events/status";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +11,26 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { ka } from "@/i18n/ka";
 import { formatGel, formatTbilisiDate, formatTbilisiShortDateTime, nowMs } from "@/lib/format";
+
+function GiftStats({ stats }: { stats: AdminEventStats | undefined }) {
+  if (!stats) return <p className="text-base text-muted">{ka.admin.noRows}</p>;
+  const items: [string, number][] = [
+    [ka.admin.statTotal, stats.total],
+    [ka.admin.statReady, stats.ready],
+    [ka.admin.statApproved, stats.approved],
+    [ka.admin.statNotReady, stats.notReady],
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-meta text-muted">{label}</dt>
+          <dd className="text-xl font-bold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export default function AdminPage() {
   return (
@@ -24,15 +43,9 @@ export default function AdminPage() {
 async function AdminContent() {
   // Non-admins get notFound() from requireAdmin. The pairing (real names, giver to recipient) is shown here only.
   const admin = await requireAdmin("/admin");
-  const [events, rows]: [EventSummary[], AdminGiftRow[]] = await Promise.all([listMyEvents(admin.id, { isAdmin: true }), listGiftRows(admin.id)]);
+  // The overview shows counts only; the Santas of an event are listed, a page at a time, on /admin/events/{id}.
+  const [events, stats] = await Promise.all([listMyEvents(admin.id, { isAdmin: true }), getAdminEventStats(admin.id)]);
   const now = nowMs();
-
-  const rowsByEvent = new Map<string, AdminGiftRow[]>();
-  for (const row of rows) {
-    const list = rowsByEvent.get(row.eventId) ?? [];
-    list.push(row);
-    rowsByEvent.set(row.eventId, list);
-  }
 
   return (
     <div>
@@ -71,7 +84,7 @@ async function AdminContent() {
 
                   <div className="mt-4">
                     {event.status === "drawn" ? (
-                      <GiftRows rows={rowsByEvent.get(event.id) ?? []} />
+                      <GiftStats stats={stats.get(event.id)} />
                     ) : event.status === "cancelled_too_few" ? (
                       <p className="text-base text-muted">{ka.admin.cancelledNote}</p>
                     ) : (
@@ -79,7 +92,12 @@ async function AdminContent() {
                     )}
                   </div>
 
-                  <div className="mt-4">
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {event.status === "drawn" ? (
+                      <ButtonLink href={`/admin/events/${event.id}`} size="sm" data-testid={`admin-open-${event.id}`}>
+                        {ka.admin.openGivers}
+                      </ButtonLink>
+                    ) : null}
                     <ButtonLink href={`/events/${event.id}`} variant="secondary" size="sm">
                       {ka.admin.openEvent}
                     </ButtonLink>
