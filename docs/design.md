@@ -24,7 +24,7 @@ Georgian everywhere (`<html lang="ka">`). Every string is in `src/i18n/ka.ts`. T
 - One draw for everyone, at least 3 people. A uniformly random derangement: everyone gives once, receives once, never to themselves. The database enforces all three.
 - Joining, removing, drawing and redoing lock the single `draw_state` row, so nobody can join during or after a draw and pressing "Draw" twice gives one result.
 - A person can read only their own recipient. No page, action or log exposes another pair, and the organiser's list never reads pairs.
-- Every server action and page re-checks the session; admin rights are re-checked inside the transaction and are never derived from an email address.
+- Every server action and page re-checks the session; admin rights are re-checked inside the transaction. Verified `@skillwill.ge` accounts are added to `admins` when they sign in.
 - Names and group are locked by the draw; the wish stays editable.
 - A removed person cannot rejoin. Nobody leaves on their own; they ask the organiser.
 - "Redo" clears every pair and reopens joining. It is only for before gifts are bought.

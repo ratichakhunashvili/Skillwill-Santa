@@ -36,7 +36,7 @@ Do the steps in this order.
 
 3. **Turn off email and password sign-in**: Neon Console → project → `main` branch → Auth. The site no longer has those screens, but the service behind them stays open until you turn it off.
 
-4. **Sign in with Google** on the live site. If there is no "მართვა" (admin) link in the header, grant yourself admin rights. Find your user id in Neon Console → `main` branch → Auth → Users, then, with `DATABASE_URL` set as in step 1:
+4. **Sign in with Google** on the live site. A `@skillwill.ge` account gets the "მართვა" (admin) link by itself. For any other address, grant admin rights by hand. Find your user id in Neon Console → `main` branch → Auth → Users, then, with `DATABASE_URL` set as in step 1:
 
    ```powershell
    npx tsx scripts/grant-admin.ts <user-id>

@@ -55,7 +55,7 @@ The organiser takes part by joining on `/` like anyone else. Because no page sho
 1. Joining, removing and drawing take **one shared row lock** and re-read the state after it. Nobody can join during or after the draw, and two presses of "Draw" produce one result.
 2. The draw reuses `derange` (`src/server/draw/derange.ts`): everyone gives once, receives once, never to themselves. The database enforces all three.
 3. A participant can read only their own recipient. No endpoint, action or log exposes another pair.
-4. Every server action and page re-checks the session. Admin rights come from the `admins` table by user id, and are re-checked inside the transaction.
+4. Every server action and page re-checks the session. Admin rights come from the `admins` table by user id, and are re-checked inside the transaction. Since 2026-12-16 every verified `@skillwill.ge` account is added to that table when it signs in.
 5. First and last name are required, 1 to 40 characters each. Name and group are locked by the draw. The wish stays editable.
 6. The wish is **one text box**, up to 1,000 characters. `http` and `https` links in it are clickable and open with `rel="noopener noreferrer nofollow"`.
 7. Nobody leaves on their own. They ask the organiser.

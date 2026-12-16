@@ -58,7 +58,7 @@ export const ka = {
 
   info: {
     budget: "ბიუჯეტი",
-    exchangeDate: "გაცვლის დღე",
+    exchangeDate: "წილისყრის დღე",
     handOver: "საჩუქრის ჩაბარება",
   },
 
