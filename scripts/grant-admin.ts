@@ -1,5 +1,4 @@
-// Grants (or revokes) admin rights by user id. Verified @skillwill.ge accounts get them on their own at sign-in
-// (src/server/auth/admin.ts), so revoking one of those lasts only until their next visit.
+// Grants (or revokes) admin rights by user id. Admin rights are never derived from an email address.
 // Usage: npx tsx scripts/grant-admin.ts <user-id>            (DATABASE_URL from .env.local, i.e. the dev branch)
 //        npx tsx scripts/grant-admin.ts <user-id> --revoke
 //        DATABASE_URL=... npx tsx scripts/grant-admin.ts <user-id>
