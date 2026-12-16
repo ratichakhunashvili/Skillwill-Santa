@@ -9,7 +9,7 @@ export default function NotFound() {
       <h1 className="mt-5 text-name font-bold">{ka.notFound.title}</h1>
       <p className="mt-2 text-base text-muted">{ka.notFound.text}</p>
       <div className="mt-6">
-        <ButtonLink href="/events">{ka.common.home}</ButtonLink>
+        <ButtonLink href="/">{ka.common.home}</ButtonLink>
       </div>
     </div>
   );

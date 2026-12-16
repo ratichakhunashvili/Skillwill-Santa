@@ -12,7 +12,7 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
       <p className="mt-2 text-base text-muted">{ka.error.text}</p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button onClick={() => retry()}>{ka.common.tryAgain}</Button>
-        <ButtonLink href="/events" variant="secondary">
+        <ButtonLink href="/" variant="secondary">
           {ka.common.home}
         </ButtonLink>
       </div>

@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Where the sign-in gate sends signed-out visitors (see src/proxy.ts).
+  async redirects() {
+    return [{ source: "/sign-in", destination: "/", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

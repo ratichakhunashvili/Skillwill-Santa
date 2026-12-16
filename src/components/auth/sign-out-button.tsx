@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ka } from "@/i18n/ka";
 import { authClient } from "@/lib/auth-client";
-import { authText } from "./messages";
 
 /** Signs out, then does a full page load so no signed-in page stays in the router cache. */
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton() {
   const [pending, setPending] = useState(false);
 
   async function onClick() {
@@ -13,21 +14,13 @@ export function SignOutButton({ className }: { className?: string }) {
     try {
       await authClient.signOut();
     } finally {
-      window.location.assign("/");
+      window.location.replace("/");
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={pending}
-      className={
-        className ??
-        "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-plum bg-snow px-5 py-3 text-base font-bold text-plum hover:bg-gold disabled:opacity-60"
-      }
-    >
-      {authText.signOut}
-    </button>
+    <Button variant="secondary" size="sm" onClick={onClick} disabled={pending}>
+      {ka.nav.signOut}
+    </Button>
   );
 }

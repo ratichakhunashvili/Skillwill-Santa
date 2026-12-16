@@ -1,29 +1,26 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { ButtonLink } from "@/components/ui/button";
 import { LogoInline } from "@/components/ui/logo";
 import { CheckerStrip } from "@/components/ui/motifs";
 import { ka } from "@/i18n/ka";
-import { BottomTabBar, SignedOutLinks, TopNav } from "./nav-links";
-import { getViewer } from "./viewer";
+import { getCurrentUser } from "@/server/auth/session";
 
 /** Right-hand side of the header; depends on the session, so it streams inside <Suspense>. */
 async function HeaderSession() {
-  const user = await getViewer();
-  if (!user) return <SignedOutLinks />;
+  const user = await getCurrentUser();
+  if (!user) return null;
   return (
-    <div className="flex items-center gap-2">
-      <TopNav isAdmin={user.isAdmin} />
-      <Link href="/profile" aria-label={ka.nav.profile} className="shrink-0 rounded-xl">
-        <Avatar avatar={user.avatar} size={40} />
-      </Link>
-    </div>
+    <nav aria-label={ka.nav.main} className="flex items-center gap-2">
+      {user.isAdmin ? (
+        <ButtonLink href="/admin" variant="ghost" size="sm">
+          {ka.nav.admin}
+        </ButtonLink>
+      ) : null}
+      <SignOutButton />
+    </nav>
   );
-}
-
-async function SessionBottomNav() {
-  const user = await getViewer();
-  return user ? <BottomTabBar isAdmin={user.isAdmin} /> : null;
 }
 
 export function SiteHeader() {
@@ -37,9 +34,9 @@ export function SiteHeader() {
       </a>
       <CheckerStrip />
       <header className="sticky top-0 z-20 border-b-2 border-plum bg-paper">
-        <div className="mx-auto flex min-h-[4.5rem] w-full max-w-4xl items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex min-h-[4.5rem] w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-4">
           {/* The logo is a link, so it carries an accessible name. 160 px is the minimum width of the inline lockup. */}
-          <Link href="/events" aria-label={ka.nav.logoLabel} className="-ml-2.5 shrink-0 rounded-lg">
+          <Link href="/" aria-label={ka.nav.logoLabel} className="-ml-2.5 shrink-0 rounded-lg">
             <LogoInline width={160} decorative />
           </Link>
           <Suspense fallback={null}>
@@ -48,13 +45,5 @@ export function SiteHeader() {
         </div>
       </header>
     </>
-  );
-}
-
-export function SiteBottomNav() {
-  return (
-    <Suspense fallback={null}>
-      <SessionBottomNav />
-    </Suspense>
   );
 }

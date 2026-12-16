@@ -1,58 +1,49 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/field";
+import { ka } from "@/i18n/ka";
 import { authClient } from "@/lib/auth-client";
 import { withRateLimitRetry } from "@/lib/rate-limit-retry";
-import { rememberJoinIntent, safeNextPath } from "@/lib/next-path";
-import { authText } from "./messages";
-import { errorClass, secondaryButton } from "./styles";
 
-/** Google sign-in. After Google the browser comes back to `next` (an invite link keeps its ?auto=1). */
-export function GoogleButton({ next }: { next: string }) {
+/** Google sign-in. After Google the browser comes back to "/". */
+export function GoogleButton() {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [wait, setWait] = useState<number | null>(null);
 
   async function onClick() {
     setPending(true);
-    setError(null);
+    setError(false);
     try {
-      rememberJoinIntent(next);
       const { error: err } = await withRateLimitRetry(
-        () =>
-          authClient.signIn.social({
-            provider: "google",
-            callbackURL: `${window.location.origin}${safeNextPath(next)}`,
-          }),
-        { onWait: (left) => setNotice(authText.busy(left)) },
+        () => authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/` }),
+        { onWait: setWait },
       );
-      setNotice(null);
+      setWait(null);
       if (err) {
-        setError("Google-ით შესვლა ვერ მოხერხდა. სცადე თავიდან.");
+        setError(true);
         setPending(false);
       }
       // On success the SDK navigates the browser to Google; keep the button disabled meanwhile.
     } catch {
-      setError("Google-ით შესვლა ვერ მოხერხდა. სცადე თავიდან.");
+      setError(true);
       setPending(false);
     }
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={onClick} disabled={pending} className={secondaryButton}>
-        {authText.google}
-      </button>
-      {notice ? (
+      <Button full onClick={onClick} disabled={pending}>
+        {ka.auth.google}
+      </Button>
+      {wait ? (
         <p role="status" className="rounded-lg border-2 border-plum bg-gold px-3 py-2.5 text-base font-bold">
-          {notice}
+          {ka.auth.busy(wait)}
         </p>
       ) : null}
-      {error ? (
-        <p role="alert" className={errorClass}>
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormError>{ka.auth.googleError}</FormError> : null}
     </div>
   );
 }

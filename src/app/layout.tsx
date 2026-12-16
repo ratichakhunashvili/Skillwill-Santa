@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ChristmasBackground } from "@/components/layout/christmas-background";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteBottomNav, SiteHeader } from "@/components/layout/site-header";
+import { SiteHeader } from "@/components/layout/site-header";
 import { ka } from "@/i18n/ka";
 import "./globals.css";
 
@@ -29,7 +29,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <SiteFooter />
-        <SiteBottomNav />
       </body>
     </html>
   );
