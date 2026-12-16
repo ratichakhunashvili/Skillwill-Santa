@@ -3,7 +3,7 @@
  * Example: budget: "50 ₾", exchangeDate: "24 დეკემბერი", handOver: "მე-2 სართული, რეცეფცია".
  */
 export const EVENT_INFO = {
-  budget: "",
-  exchangeDate: "",
-  handOver: "",
+  budget: "50",
+  exchangeDate: "12/17/2026",
+  handOver: "12/21/2026",
 };
