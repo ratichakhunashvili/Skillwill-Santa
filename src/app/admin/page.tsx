@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AdminList } from "@/components/santa/admin-list";
 import { EventForm } from "@/components/santa/event-form";
+import { InviteCard } from "@/components/santa/invite-card";
 import { NewRound } from "@/components/santa/new-round";
 import { ParticipantCount } from "@/components/santa/participant-count";
 import { PageHeading } from "@/components/ui/page-heading";
@@ -19,8 +20,9 @@ export default async function AdminPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeading title={ka.admin.title} />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-col gap-4">
         <ParticipantCount count={overview.count} />
+        {overview.drawnAt ? null : <InviteCard />}
       </div>
       <AdminList
         adminId={admin.id}
