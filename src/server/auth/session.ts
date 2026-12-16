@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { SessionUser } from "@/contracts";
 import { isAdmin } from "./admin";
 import { auth } from "./neon";
@@ -11,9 +11,9 @@ import { auth } from "./neon";
  * "join". Memoised per request. Server actions must call this themselves; never trust proxy.ts alone.
  */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  // Mark the render as request-time *outside* the try/catch, so Next's prerender bail-out
-  // is never swallowed and a session is never baked into a static shell.
-  await cookies();
+  // Wait for a real request, outside the try/catch. cookies() is not enough: Next's prefetch prerender may read
+  // cookies but not fetch, so getSession() failed there and filled the logs with errors.
+  await connection();
   let user;
   try {
     const { data } = await auth.getSession();
