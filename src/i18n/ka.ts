@@ -6,6 +6,7 @@ import type { SantaError } from "@/contracts";
 
 export const ka = {
   appName: "Skillwill Santa",
+  participants: "მონაწილე",
   metaDescription: "Skillwill Santa: შედი, დაწერე სურვილი და გაიგე, ვისი საიდუმლო სანტა ხარ.",
 
   nav: {
@@ -42,7 +43,6 @@ export const ka = {
 
   waiting: {
     title: "ველოდებით წილისყრას",
-    count: (n: number) => `შემოგვიერთდა ${n} მონაწილე.`,
   },
 
   drawn: {
@@ -89,7 +89,6 @@ export const ka = {
 
   admin: {
     title: "მართვა",
-    count: (n: number) => `მონაწილეები: ${n}`,
     empty: "ჯერ არავინ შემოგვიერთდა.",
     hasWish: "სურვილი დაწერილია",
     noWish: "სურვილი არ დაუწერია",

@@ -1,5 +1,6 @@
 import { GoogleButton } from "@/components/auth/google-button";
 import { NameForm } from "@/components/santa/name-form";
+import { ParticipantCount } from "@/components/santa/participant-count";
 import { RecipientCard } from "@/components/santa/recipient-card";
 import { WishForm } from "@/components/santa/wish-form";
 import { Card } from "@/components/ui/card";
@@ -9,14 +10,14 @@ import type { Person, SessionUser } from "@/contracts";
 import { ka } from "@/i18n/ka";
 import { splitName } from "@/lib/names";
 import { getCurrentUser } from "@/server/auth/session";
-import { getView } from "@/server/santa/participants";
+import { countParticipants, getView } from "@/server/santa/participants";
 
 const shell = "mx-auto flex max-w-md flex-col gap-5";
 
 // Until the session is known, loading.tsx shows a skeleton: a signed-in person must never see the sign-in card.
 export default async function Home() {
   const user = await getCurrentUser();
-  return user ? <Participant user={user} /> : <SignIn />;
+  return user ? <Participant user={user} /> : <SignIn count={await countParticipants()} />;
 }
 
 async function Participant({ user }: { user: SessionUser }) {
@@ -29,6 +30,7 @@ async function Participant({ user }: { user: SessionUser }) {
     return (
       <div className={shell}>
         <h1 className="break-words text-[2rem] font-bold leading-10">{ka.name.title}</h1>
+        <ParticipantCount count={await countParticipants()} />
         <EventInfo />
         <Card>
           <NameForm mode="join" initial={{ ...splitName(user.name), groupName: "" }} />
@@ -47,9 +49,9 @@ async function Participant({ user }: { user: SessionUser }) {
       ) : (
         <Card tone="gold">
           <h1 className="break-words text-xl font-bold leading-7">{ka.waiting.title}</h1>
-          <p className="mt-1 text-base">{ka.waiting.count(view.count)}</p>
         </Card>
       )}
+      <ParticipantCount count={view.count} />
       <EventInfo />
       <Card>
         <WishForm wish={view.me.wish} />
@@ -106,7 +108,7 @@ function Notice({ text }: { text: string }) {
   );
 }
 
-function SignIn() {
+function SignIn({ count }: { count: number }) {
   return (
     <div className={shell}>
       <Card tone="blush" className="flex flex-col items-center text-center">
@@ -115,6 +117,7 @@ function SignIn() {
         <p className="mt-2 text-base">{ka.home.lead}</p>
       </Card>
       <GoogleButton />
+      <ParticipantCount count={count} />
     </div>
   );
 }

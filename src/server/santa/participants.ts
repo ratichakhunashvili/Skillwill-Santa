@@ -127,6 +127,12 @@ export async function getView(userId: string): Promise<View> {
   };
 }
 
+/** A bare number, safe to show to anyone. */
+export async function countParticipants(): Promise<number> {
+  const { rows } = await pool.query<{ count: number }>("select count(*)::int as count from participants");
+  return rows[0].count;
+}
+
 /** The organiser's list. Never reads who gives to whom, and lists nobody once the draw has happened. */
 export async function getAdminOverview(adminId: string): Promise<AdminOverview | null> {
   if (!(await isAdmin(adminId))) return null;

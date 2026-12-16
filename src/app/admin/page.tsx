@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminList } from "@/components/santa/admin-list";
+import { ParticipantCount } from "@/components/santa/participant-count";
 import { PageHeading } from "@/components/ui/page-heading";
 import { ka } from "@/i18n/ka";
 import { formatTbilisi } from "@/lib/format";
@@ -13,7 +14,10 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeading title={ka.admin.title} sub={ka.admin.count(overview.count)} />
+      <PageHeading title={ka.admin.title} />
+      <div className="mb-4">
+        <ParticipantCount count={overview.count} />
+      </div>
       <AdminList
         adminId={admin.id}
         count={overview.count}
