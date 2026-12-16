@@ -26,6 +26,8 @@ async function main() {
     }
     const account = await client.query('select 1 from neon_auth."user" where id = $1', [userId]);
     if (account.rowCount === 0) throw new Error("no account with that id (the user must sign in once first)");
+    const joined = await client.query("select 1 from participants where user_id = $1", [userId]);
+    if (joined.rowCount) throw new Error("this person is in the draw; remove them on the admin page first");
     await client.query("insert into admins (user_id) values ($1) on conflict do nothing", [userId]);
     console.log("admin rights granted");
   } finally {

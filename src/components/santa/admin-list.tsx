@@ -14,12 +14,10 @@ type Asking = { kind: "remove"; person: Participant } | { kind: "draw" } | { kin
 
 /** The organiser's only controls: remove someone, draw, redo. Nothing here knows who drew whom. */
 export function AdminList({
-  adminId,
   count,
   drawnAtText,
   participants,
 }: {
-  adminId: string;
   count: number;
   /** Null until the draw. */
   drawnAtText: string | null;
@@ -91,7 +89,7 @@ export function AdminList({
       <ConfirmDialog
         open={asking?.kind === "remove"}
         title={ka.admin.removeTitle(name)}
-        text={asking?.kind === "remove" && asking.person.userId === adminId ? ka.admin.removeSelfText : ka.admin.removeText}
+        text={ka.admin.removeText}
         confirmLabel={ka.admin.remove}
         danger
         pending={pending}

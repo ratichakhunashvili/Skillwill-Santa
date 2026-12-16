@@ -3,6 +3,7 @@ import { NameForm } from "@/components/santa/name-form";
 import { ParticipantCount } from "@/components/santa/participant-count";
 import { RecipientCard } from "@/components/santa/recipient-card";
 import { WishForm } from "@/components/santa/wish-form";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LogoStacked } from "@/components/ui/logo";
 import type { Person, SessionUser } from "@/contracts";
@@ -17,7 +18,24 @@ const shell = "mx-auto flex max-w-md flex-col gap-5";
 // Until the session is known, loading.tsx shows a skeleton: a signed-in person must never see the sign-in card.
 export default async function Home() {
   const user = await getCurrentUser();
-  return user ? <Participant user={user} /> : <SignIn count={await countParticipants()} />;
+  if (!user) return <SignIn count={await countParticipants()} />;
+  return user.isAdmin ? <Organiser /> : <Participant user={user} />;
+}
+
+/** Admins run the draw and are not in it, so they get no join form and no recipient. */
+async function Organiser() {
+  return (
+    <div className={shell}>
+      <Card tone="gold">
+        <h1 className="break-words text-xl font-bold leading-7">{ka.home.organiser}</h1>
+      </Card>
+      <ParticipantCount count={await countParticipants()} />
+      <ButtonLink href="/admin" full>
+        {ka.nav.admin}
+      </ButtonLink>
+      <EventDetails />
+    </div>
+  );
 }
 
 async function Participant({ user }: { user: SessionUser }) {

@@ -10,7 +10,7 @@ Nobody sees anyone else's pair, including the organiser.
 
 ## Before sharing the link
 
-- Admins fill in the budget, draw day and hand-over day on the „მართვა“ page. The same page starts a new round, which deletes every participant.
+- Admins (every `@skillwill.ge` account) run the draw and are not in it. They fill in the budget, draw day and hand-over day on the „მართვა“ page. The same page starts a new round, which deletes every participant.
 - Print [public/invite-qr.svg](public/invite-qr.svg) if you want a QR code. It points to `https://skillwill-secret-santa.vercel.app`.
 - Follow [docs/DEPLOY.md](docs/DEPLOY.md).
 

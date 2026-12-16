@@ -25,7 +25,6 @@ export default async function AdminPage() {
         {overview.drawnAt ? null : <InviteCard />}
       </div>
       <AdminList
-        adminId={admin.id}
         count={overview.count}
         drawnAtText={overview.drawnAt ? formatTbilisi(overview.drawnAt) : null}
         participants={overview.participants}

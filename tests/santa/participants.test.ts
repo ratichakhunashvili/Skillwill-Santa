@@ -89,12 +89,11 @@ describe("removing", () => {
     expect(await removeParticipant(admin, user.id)).toEqual({ ok: false, error: "draw_done" });
   });
 
-  it("lets an admin who removed themselves join again", async () => {
+  it("keeps admins out: they run the draw and are never in it", async () => {
     const admin = await makeAdmin();
     const self = { id: admin, email: "admin@test.invalid" };
-    await join(self, name);
-    expect(await removeParticipant(admin, admin)).toEqual({ ok: true });
-    expect(await join(self, name)).toEqual({ ok: true });
+    expect(await join(self, name)).toEqual({ ok: false, error: "forbidden" });
+    expect(await getView(admin)).toEqual({ state: "not_joined" });
   });
 });
 

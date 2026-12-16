@@ -23,6 +23,8 @@ export async function join(user: { id: string; email: string }, input: unknown):
   if (!isUuid(user.id)) return fail("unauthenticated");
   const name = parseName(input);
   return withTx(async (c) => {
+    // Admins run the draw, so they are never in it.
+    if (await isAdmin(user.id, c)) return fail("forbidden");
     const drawn = await lockDraw(c, "share");
     const { rows } = await c.query<{ joined: boolean; removed: boolean }>(
       `select exists (select 1 from participants where user_id = $1) as joined,
@@ -67,7 +69,7 @@ export async function saveWish(userId: string, wish: unknown): Promise<Result> {
   return res.rowCount ? OK : fail("not_joined");
 }
 
-/** Admin-only, before the draw. A removed person cannot rejoin; an admin removing themselves can. */
+/** Admin-only, before the draw. A removed person cannot rejoin. */
 export async function removeParticipant(adminId: string, userId: string): Promise<Result> {
   if (!isUuid(adminId)) return fail("forbidden");
   return withTx(async (c) => {
@@ -76,9 +78,7 @@ export async function removeParticipant(adminId: string, userId: string): Promis
     if (await lockDraw(c, "update")) return fail("draw_done");
     const res = await c.query("delete from participants where user_id = $1", [userId]);
     if (!res.rowCount) return fail("not_found");
-    if (userId.toLowerCase() !== adminId.toLowerCase()) {
-      await c.query("insert into removed (user_id) values ($1) on conflict do nothing", [userId]);
-    }
+    await c.query("insert into removed (user_id) values ($1) on conflict do nothing", [userId]);
     return OK;
   });
 }
