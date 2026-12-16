@@ -1,7 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { pool } from "@/server/db";
-import { isUuid } from "@/server/events/validate";
+import { isUuid } from "@/lib/uuid";
 
 type Db = Pick<PoolClient, "query">;
 

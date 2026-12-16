@@ -263,3 +263,56 @@ export type DrawOutcome =
 // email — src/server/email/*: outbox table + Resend transport (RESEND_API_KEY, EMAIL_FROM); no key → "skipped_no_provider"
 //
 // Server actions: src/app/actions/{events,gifts,wishlist,profile,admin}.ts — each re-reads the session.
+
+// ---------- One draw ----------
+
+export const NAME_MAX = 40;
+export const WISH_MAX = 1000;
+
+export type SantaError =
+  | "unauthenticated"
+  | "forbidden"
+  | "validation"
+  | "draw_done"
+  | "not_drawn"
+  | "removed"
+  | "not_joined"
+  | "too_few"
+  | "not_found"
+  | "unknown";
+
+export type Result = { ok: true } | { ok: false; error: SantaError };
+
+export interface NameInput {
+  firstName: string;
+  lastName: string;
+  groupName: string;
+}
+
+export interface Person {
+  firstName: string;
+  lastName: string;
+  groupName: string | null;
+  wish: string;
+}
+
+/** What the signed-in person sees on "/". Only their own recipient ever appears here. */
+export type View =
+  | { state: "removed" }
+  | { state: "closed" }
+  | { state: "not_joined" }
+  | { state: "waiting"; me: Person; count: number }
+  | { state: "drawn"; me: Person; count: number; recipient: Person };
+
+export interface AdminOverview {
+  drawnAt: string | null;
+  count: number;
+  participants: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    groupName: string | null;
+    email: string;
+    hasWish: boolean;
+  }[];
+}
