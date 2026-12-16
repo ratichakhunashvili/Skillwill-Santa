@@ -5,11 +5,11 @@ import { RecipientCard } from "@/components/santa/recipient-card";
 import { WishForm } from "@/components/santa/wish-form";
 import { Card } from "@/components/ui/card";
 import { LogoStacked } from "@/components/ui/logo";
-import { EVENT_INFO } from "@/config";
 import type { Person, SessionUser } from "@/contracts";
 import { ka } from "@/i18n/ka";
 import { splitName } from "@/lib/names";
 import { getCurrentUser } from "@/server/auth/session";
+import { getEventInfo } from "@/server/santa/event";
 import { countParticipants, getView } from "@/server/santa/participants";
 
 const shell = "mx-auto flex max-w-md flex-col gap-5";
@@ -31,7 +31,7 @@ async function Participant({ user }: { user: SessionUser }) {
       <div className={shell}>
         <h1 className="break-words text-[2rem] font-bold leading-10">{ka.name.title}</h1>
         <ParticipantCount count={await countParticipants()} />
-        <EventInfo />
+        <EventDetails />
         <Card>
           <NameForm mode="join" initial={{ ...splitName(user.name), groupName: "" }} />
         </Card>
@@ -52,7 +52,7 @@ async function Participant({ user }: { user: SessionUser }) {
         </Card>
       )}
       <ParticipantCount count={view.count} />
-      <EventInfo />
+      <EventDetails />
       <Card>
         <WishForm wish={view.me.wish} />
       </Card>
@@ -76,12 +76,13 @@ function EditName({ me }: { me: Person }) {
   );
 }
 
-/** Budget, date and hand-over place from src/config.ts; empty lines are not shown. */
-function EventInfo() {
+/** Budget and dates, as the admin last saved them; empty lines are not shown. */
+async function EventDetails() {
+  const info = await getEventInfo();
   const rows = [
-    [ka.info.budget, EVENT_INFO.budget],
-    [ka.info.exchangeDate, EVENT_INFO.exchangeDate],
-    [ka.info.handOver, EVENT_INFO.handOver],
+    [ka.info.budget, info.budget],
+    [ka.info.exchangeDate, info.drawDay],
+    [ka.info.handOver, info.handOver],
   ].filter(([, value]) => value);
   if (rows.length === 0) return null;
   return (

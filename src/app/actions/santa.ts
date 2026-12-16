@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import type { Result, SessionUser } from "@/contracts";
 import { getCurrentUser } from "@/server/auth/session";
-import { redoDraw, runDraw } from "@/server/santa/draw";
+import { redoDraw, runDraw, startNewRound } from "@/server/santa/draw";
+import { saveEventInfo } from "@/server/santa/event";
 import { join, removeParticipant, saveWish, updateName } from "@/server/santa/participants";
 
 // Every action re-reads the session itself and leaves authorization to the service, which checks it inside its
@@ -46,4 +47,12 @@ export async function drawAction(): Promise<Result> {
 
 export async function redoDrawAction(): Promise<Result> {
   return act("redo", (user) => redoDraw(user.id));
+}
+
+export async function saveEventInfoAction(input: unknown): Promise<Result> {
+  return act("saveEventInfo", (user) => saveEventInfo(user.id, input));
+}
+
+export async function startNewRoundAction(): Promise<Result> {
+  return act("newRound", (user) => startNewRound(user.id));
 }

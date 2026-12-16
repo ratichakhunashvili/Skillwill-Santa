@@ -29,6 +29,16 @@ export type SantaError =
 
 export type Result = { ok: true } | { ok: false; error: SantaError };
 
+/** Longest budget or date line an admin can save. The database checks the same number. */
+export const EVENT_FIELD_MAX = 100;
+
+/** What participants are told about the event. An empty line is not shown. */
+export interface EventInfo {
+  budget: string;
+  drawDay: string;
+  handOver: string;
+}
+
 export interface NameInput {
   firstName: string;
   lastName: string;

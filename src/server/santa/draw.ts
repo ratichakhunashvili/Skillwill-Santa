@@ -48,3 +48,14 @@ export async function redoDraw(adminId: string): Promise<Result> {
     return { ok: true };
   });
 }
+
+/** Removes everyone, with their wishes and pairs, and the blocked list. Admins and the event details stay. */
+export async function startNewRound(adminId: string): Promise<Result> {
+  return asAdmin(adminId, async (c) => {
+    const { rowCount } = await c.query("delete from participants");
+    await c.query("delete from removed");
+    await c.query("update draw_state set drawn_at = null");
+    console.info("[draw] new round", { participantsCleared: rowCount });
+    return { ok: true };
+  });
+}
