@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { GoogleButton } from "@/components/auth/google-button";
 import { NameForm } from "@/components/santa/name-form";
 import { RecipientCard } from "@/components/santa/recipient-card";
@@ -12,18 +11,10 @@ import { splitName } from "@/lib/names";
 import { getCurrentUser } from "@/server/auth/session";
 import { getView } from "@/server/santa/participants";
 
-export default function Home() {
-  // The session check streams in; signed-out visitors and the static shell see the same sign-in card.
-  return (
-    <Suspense fallback={<SignIn />}>
-      <HomeContent />
-    </Suspense>
-  );
-}
-
 const shell = "mx-auto flex max-w-md flex-col gap-5";
 
-async function HomeContent() {
+// Until the session is known, loading.tsx shows a skeleton: a signed-in person must never see the sign-in card.
+export default async function Home() {
   const user = await getCurrentUser();
   return user ? <Participant user={user} /> : <SignIn />;
 }
