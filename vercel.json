@@ -3,13 +3,5 @@
   "framework": "nextjs",
   "regions": [
     "fra1"
-  ],
-  "schedules": {
-    "draw-due": {
-      "schedule": "*/15 * * * *",
-      "timezone": "UTC",
-      "path": "/api/internal/draw-due",
-      "requestMethod": "POST"
-    }
-  }
+  ]
 }

@@ -1,41 +1,44 @@
 # Skillwill Santa — ვისი სანტა ხარ?
 
-A Georgian-language Secret Santa site for the Skillwill community. People join an event by link or QR code, keep one wishlist, and are drawn a recipient automatically at the event's draw time. Everyone appears under a generated name and one of 20 masked holiday icons; only the organiser sees real names.
+A small Georgian-language Secret Santa site for the Skillwill community: one draw for everyone.
 
-## Features
+1. People sign in with Google, give their name (and group, if they like) and write what they would like.
+2. The organiser presses "Draw" on `/admin`.
+3. Everyone opens the site and sees who they are buying a gift for, and that person's wish.
 
-- **Join by QR code or link** — each event has its own QR invite with the Skillwill Santa parcel in the centre. Signing up or in from an invite returns you to that event.
-- **Anonymous identities** — every person gets a generated Georgian name ("{adjective} {icon}") and an icon; real names, emails and photos are never shown to other participants.
-- **One wishlist per person** — items with an optional note, product link and price. Only your own Secret Santa (and the organiser) can see it.
-- **Automatic, race-safe draw** — runs at the scheduled time even with nobody on the site (Vercel Schedules), when the organiser presses "draw now", or on the first visit after the cutoff. Everyone gives once and receives once; concurrent triggers keep one result.
-- **Gift flow** — the Santa marks the gift ready and hands it in, the organiser approves it on the admin dashboard, and the recipient gets one "your gift is ready" email with the pickup location.
-- **Admin dashboard** — events, giver → recipient pairs with real names, gift status, email status and retries.
-- **Forgot password** with a one-time email code; Google sign-in.
-- **Skillwill Santa brand** — light "gift wrap" theme, Georgian copy throughout, a lightweight snow-and-lights background that pauses when hidden and respects reduced motion.
+Nobody sees anyone else's pair, including the organiser.
+
+## Before sharing the link
+
+- Fill in the budget, exchange date and hand-over place in [src/config.ts](src/config.ts).
+- Print [public/invite-qr.svg](public/invite-qr.svg) if you want a QR code. It points to `https://skillwill-secret-santa.vercel.app`.
+- Follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript, Tailwind 4) · Neon Postgres + Neon Auth (managed Better Auth) · Vercel (Fluid compute in `fra1`, Schedules, Runtime Cache) · Resend (email) · Vitest + Playwright.
+Next.js 16 (App Router, TypeScript, Tailwind 4) · Neon Postgres + Neon Auth · Vercel (`fra1`) · Vitest.
 
-## Getting started
+## Local development
 
 ```bash
 npm install
-# .env.local: DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET, CRON_SECRET (see docs/DEPLOY.md)
-npm run migrate      # applies db/migrations/*.sql
+# .env.local: DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET  (use the Neon dev branch)
+npm run migrate
 npm run dev
 ```
 
-## Tests
+## Checks
 
 ```bash
 npm run typecheck
-npm test                                   # Vitest integration tests (use a Neon test branch)
-npx playwright test                        # end-to-end journeys at 375x812 (needs the dev server)
+npm run lint
+npm test          # database tests run against DATABASE_URL in .env.local: the dev branch only
+npm run build
 ```
+
+The database tests refuse to run while the table holds real sign-ups. After testing by hand, clear them with `npx tsx scripts/reset-draw.ts --yes`.
 
 ## Docs
 
-- [docs/design.md](docs/design.md) — product rules (v1 and v2), draw and secrecy guarantees
-- [docs/plan.md](docs/plan.md) — implementation plan
-- [docs/DEPLOY.md](docs/DEPLOY.md) — environment variables, migrations, deploying, capacity notes
+- [docs/design.md](docs/design.md): rules, privacy and data
+- [docs/DEPLOY.md](docs/DEPLOY.md): release steps

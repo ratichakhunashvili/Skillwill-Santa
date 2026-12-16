@@ -2,7 +2,7 @@
 // Usage: npx tsx scripts/grant-admin.ts <user-id>            (DATABASE_URL from .env.local, i.e. the dev branch)
 //        npx tsx scripts/grant-admin.ts <user-id> --revoke
 //        DATABASE_URL=... npx tsx scripts/grant-admin.ts <user-id>
-// The user must have signed in once (so their profiles row exists).
+// The user must have signed in once. Their id is in Neon Console -> the branch -> Auth -> Users.
 import { config } from "dotenv";
 import { Client } from "pg";
 
@@ -23,8 +23,8 @@ async function main() {
       console.log(rowCount ? "admin rights revoked" : "was not an admin");
       return;
     }
-    const profile = await client.query("select 1 from profiles where user_id = $1", [userId]);
-    if (profile.rowCount === 0) throw new Error("no profile with that id (the user must sign in once first)");
+    const account = await client.query('select 1 from neon_auth."user" where id = $1', [userId]);
+    if (account.rowCount === 0) throw new Error("no account with that id (the user must sign in once first)");
     await client.query("insert into admins (user_id) values ($1) on conflict do nothing", [userId]);
     console.log("admin rights granted");
   } finally {

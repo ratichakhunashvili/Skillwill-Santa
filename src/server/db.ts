@@ -1,10 +1,6 @@
 import "server-only";
-import { Pool, type PoolClient, types } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
-
-// numeric -> number (GEL amounts fit comfortably), date -> "YYYY-MM-DD" string.
-types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
-types.setTypeParser(1082, (v) => v);
 
 const globalForPool = globalThis as unknown as { __santaPool?: Pool };
 
